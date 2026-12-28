@@ -1,0 +1,162 @@
+/* The colours, type, shapes and motion of Mimi's Blossom look, copied from
+   loseitandloveit/src/blossom.css so the two apps match. If Blossom changes,
+   change it here too. Components are in app.css. */
+
+@font-face {
+  font-family: 'Urbanist'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('../assets/fonts/urbanist.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Urbanist'; font-style: italic; font-weight: 100 900; font-display: swap;
+  src: url('../assets/fonts/urbanist-italic.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light;
+  --bg: #fdf4ec;
+  --card: #ffffff;
+  --panel: #fbe7ef;
+  --sheet: #fdf4ec;
+  --sheet-card: #ffffff;
+  --field: #ffffff;
+  --field-ring: inset 0 0 0 1.5px rgb(66 34 62 / 0.12);
+  --fill: rgb(66 34 62 / 0.12);
+  --fill-2: rgb(66 34 62 / 0.06);
+  --sep: rgb(66 34 62 / 0.1);
+  --text: #261a29;
+  --text-2: #655264;
+  --text-3: #a893a6;
+  --seg-thumb: #f8b3d6;
+  --on-thumb: #261a29;
+  --tint: #261a29;
+  --on-tint: #ffffff;
+  --accent: #e2559c;
+  --accent-ink: #a62767;
+  --good: #2b6545;
+  --danger: #b3243a;
+  --soft-pink: #fbcbe3;
+  --soft-butter: #fbe597;
+  --soft-peri: #cedaf9;
+  --soft-sage: #d6e6ae;
+  --soft-lav: #ded5f9;
+  --soft-mint: #c5e9d6;
+  --soft-peach: #fcd8bd;
+  --soft-sky: #c6e2f8;
+  --ring-breakfast: #f7d15c;
+  --ring-lunch: #a9bff4;
+  --ring-dinner: #f59fce;
+  --ring-snack: #b2cc6c;
+  --ring-ink: #261a29;
+  --pop: #f8a9d3;         /* the + button, the current tab */
+  --on-pop: #261a29;
+  --bar-bg: #261a29;      /* the floating tab bar */
+  --bar-text: #d9c9d8;
+  --shadow-card: 0 1px 2px rgb(66 34 62 / 0.03), 0 10px 26px -14px rgb(66 34 62 / 0.16);
+  --shadow-pop: 0 0 0 1px rgb(66 34 62 / 0.05), 0 16px 36px -10px rgb(66 34 62 / 0.3);
+  --shadow-thumb: 0 1px 4px rgb(66 34 62 / 0.12);
+  /* Rounder everything */
+  --r-ctl: 18px;
+  --r-lg: 26px;
+  --r-xl: 34px;
+  --font-display: 'Urbanist', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* The tab bar floats, so it needs its own air */
+  --tab-h: 64px;
+  --tab-safe: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+  --shape-flower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50.0' cy='23.0' r='22.5'/%3E%3Ccircle cx='73.4' cy='36.5' r='22.5'/%3E%3Ccircle cx='73.4' cy='63.5' r='22.5'/%3E%3Ccircle cx='50.0' cy='77.0' r='22.5'/%3E%3Ccircle cx='26.6' cy='63.5' r='22.5'/%3E%3Ccircle cx='26.6' cy='36.5' r='22.5'/%3E%3Ccircle cx='50' cy='50' r='30'/%3E%3C/svg%3E");
+  --shape-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 1.5L52.1 2.0L54.1 3.6L55.8 5.9L57.3 8.6L58.6 11.4L59.7 13.9L60.8 15.7L62.1 16.6L63.8 16.7L65.8 16.1L68.2 15.0L71.0 13.6L73.9 12.5L76.7 11.8L79.2 11.9L81.2 12.8L82.4 14.6L82.9 17.1L82.8 19.9L82.2 23.0L81.3 25.9L80.6 28.5L80.4 30.7L80.7 32.3L81.9 33.4L83.9 34.2L86.5 34.9L89.5 35.6L92.4 36.6L95.0 37.9L96.9 39.6L97.8 41.6L97.6 43.7L96.4 45.9L94.4 48.1L92.0 50.0L89.5 51.7L87.3 53.3L85.7 54.7L85.0 56.2L85.1 57.8L86.1 59.7L87.7 61.9L89.5 64.4L91.1 67.0L92.2 69.7L92.6 72.2L92.0 74.2L90.5 75.8L88.2 76.7L85.3 77.1L82.2 77.0L79.1 76.7L76.4 76.4L74.3 76.5L72.8 77.2L71.9 78.6L71.5 80.6L71.2 83.3L71.0 86.4L70.5 89.5L69.7 92.2L68.4 94.4L66.6 95.6L64.4 95.8L62.1 95.0L59.6 93.4L57.3 91.4L55.2 89.2L53.3 87.3L51.6 86.0L50.0 85.5L48.4 86.0L46.7 87.3L44.8 89.2L42.7 91.4L40.4 93.4L37.9 95.0L35.6 95.8L33.4 95.6L31.6 94.4L30.3 92.2L29.5 89.5L29.0 86.4L28.8 83.3L28.5 80.6L28.1 78.6L27.2 77.2L25.7 76.5L23.6 76.4L20.9 76.7L17.8 77.0L14.7 77.1L11.8 76.7L9.5 75.8L8.0 74.3L7.4 72.2L7.8 69.7L8.9 67.0L10.5 64.4L12.3 61.9L13.9 59.7L14.9 57.8L15.0 56.2L14.3 54.7L12.7 53.3L10.5 51.7L8.0 50.0L5.6 48.1L3.6 45.9L2.4 43.7L2.2 41.6L3.1 39.6L5.0 37.9L7.6 36.6L10.5 35.6L13.5 34.9L16.1 34.2L18.1 33.4L19.3 32.3L19.6 30.7L19.4 28.5L18.7 25.9L17.8 23.0L17.2 19.9L17.1 17.1L17.6 14.6L18.8 12.8L20.8 11.9L23.3 11.8L26.1 12.5L29.0 13.6L31.8 15.0L34.2 16.1L36.2 16.7L37.9 16.6L39.2 15.7L40.3 13.9L41.4 11.4L42.7 8.6L44.2 5.9L45.9 3.6L47.9 2.0L50.0 1.5Z'/%3E%3C/svg%3E");
+  --shape-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 90S8 63 8 34A23 23 0 0 1 50 21 23 23 0 0 1 92 34C92 63 50 90 50 90Z'/%3E%3C/svg%3E");
+  --r-full: 999px;
+  --gutter: 20px;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring-snappy: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --nav-space: calc(var(--tab-h) + var(--tab-safe));
+}
+
+/* Dark follows the phone unless Light or Dark is picked. Keep both blocks identical. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #1c1420;
+    --card: #2a2030;
+    --panel: #3a2438;
+    --sheet: #211826;
+    --sheet-card: #2e2335;
+    --field: #2e2335;
+    --field-ring: inset 0 0 0 1.5px rgb(255 226 245 / 0.14);
+    --fill: rgb(255 226 245 / 0.16);
+    --fill-2: rgb(255 226 245 / 0.08);
+    --sep: rgb(255 226 245 / 0.11);
+    --text: #fbf0f7;
+    --text-2: #cdb9ca;
+    --text-3: #8b7689;
+    --seg-thumb: #f8a9d3;
+    --on-thumb: #261a29;
+    --tint: #fbdcec;
+    --on-tint: #261a29;
+    --accent: #f07fb8;
+    --accent-ink: #f9a8d0;
+    --good: #8fd9b3;
+    --danger: #ffa8b2;
+    --soft-pink: #5c2f4d;
+    --soft-butter: #554420;
+    --soft-peri: #364268;
+    --soft-sage: #42502c;
+    --soft-lav: #473a6b;
+    --soft-mint: #29503f;
+    --soft-peach: #5c3d2a;
+    --soft-sky: #2b4a66;
+    --ring-breakfast: #ecc24a;
+    --ring-lunch: #9db4f2;
+    --ring-dinner: #f08cc3;
+    --ring-snack: #a5c25c;
+    --bar-bg: #3a2c42;
+    --bar-text: #d9c9d8;
+    --shadow-card: none;
+    --shadow-pop: 0 0 0 1px rgb(255 226 245 / 0.1), 0 16px 36px -8px rgb(0 0 0 / 0.7);
+    --shadow-thumb: none;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1c1420;
+  --card: #2a2030;
+  --panel: #3a2438;
+  --sheet: #211826;
+  --sheet-card: #2e2335;
+  --field: #2e2335;
+  --field-ring: inset 0 0 0 1.5px rgb(255 226 245 / 0.14);
+  --fill: rgb(255 226 245 / 0.16);
+  --fill-2: rgb(255 226 245 / 0.08);
+  --sep: rgb(255 226 245 / 0.11);
+  --text: #fbf0f7;
+  --text-2: #cdb9ca;
+  --text-3: #8b7689;
+  --seg-thumb: #f8a9d3;
+  --on-thumb: #261a29;
+  --tint: #fbdcec;
+  --on-tint: #261a29;
+  --accent: #f07fb8;
+  --accent-ink: #f9a8d0;
+  --good: #8fd9b3;
+  --danger: #ffa8b2;
+  --soft-pink: #5c2f4d;
+  --soft-butter: #554420;
+  --soft-peri: #364268;
+  --soft-sage: #42502c;
+  --soft-lav: #473a6b;
+  --soft-mint: #29503f;
+  --soft-peach: #5c3d2a;
+  --soft-sky: #2b4a66;
+  --ring-breakfast: #ecc24a;
+  --ring-lunch: #9db4f2;
+  --ring-dinner: #f08cc3;
+  --ring-snack: #a5c25c;
+  --bar-bg: #3a2c42;
+  --bar-text: #d9c9d8;
+  --shadow-card: none;
+  --shadow-pop: 0 0 0 1px rgb(255 226 245 / 0.1), 0 16px 36px -8px rgb(0 0 0 / 0.7);
+  --shadow-thumb: none;
+}
