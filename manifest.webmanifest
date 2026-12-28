@@ -1,12 +1,12 @@
 {
   "name": "Soft Habits",
   "short_name": "Soft Habits",
-  "description": "A soft daily check-in for two friends.",
+  "description": "A quiet daily habit tracker with a plant that grows as you go.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fdf4ec",
-  "theme_color": "#fdf4ec",
+  "background_color": "#f7f2e8",
+  "theme_color": "#f7f2e8",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

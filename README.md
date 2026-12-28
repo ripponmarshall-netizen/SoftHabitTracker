@@ -1,31 +1,40 @@
-# SoftHabitTracker
+# Soft Habits
 
-A soft daily check-in for two friends. Each keeps a short list of things they'd like to do, says how the day is going, and can see how the other is doing. "Soft Habits" is a working name.
+A quiet daily habit tracker with a plant that grows as you go. Two pages:
 
-**Where it stands:** this is the look only, running on made-up people (Simone and Kerry). There are no accounts, nothing is sent, and what you tap is kept on your own phone for the day. Sign-in, pairing, real notes and notifications come next, with Neon.
+- **Today**: the day's list. Each tick waters the plant.
+- **Plant**: the plant fills the screen, with your numbers under it.
 
-## What it promises
+You choose how long the plant takes to bloom (30 to 75 days) and how you track:
 
-- **Nothing counts against you.** There are no streaks to break, no missed marks, and no totals that fall. "Days together" only goes up.
-- **A smaller version counts.** So does deciding "not today".
-- **You choose what your friend sees,** habit by habit, with nothing chosen for you.
-- **Taking a break is one tap.** Your friend sees only that you're resting.
+| Tracking | A full day of growth is |
+| --- | --- |
+| Soft | half of the day's list |
+| Medium | three quarters of it |
+| Hard | all of it |
 
-## How it's built
+Every tick adds some growth on all three. Miss a day and the plant waits: it never shrinks, wilts or dies, so the finish just moves. Reaching the day's goal adds plant food.
 
-Plain files with no build step, so it can go straight on GitHub Pages.
+## Running it
+
+Plain files, no build step. GitHub Pages serves the `main` branch as it is, so merging publishes. To try it on a computer: `npx serve .`, then open the address it prints. Tests: `node --test`.
+
+## Where things are kept
+
+Everything is saved in the browser on that phone and nowhere else. Settings has a backup to copy or save as a file, and brings one back. On an iPhone, add it to the Home Screen: Safari can clear a website's data after about a week without a visit.
+
+There is no account, no server and no reminder yet.
+
+## Files
 
 | File | What it does |
-|---|---|
-| `index.html` | The page |
-| `src/app.js` | The screens |
-| `src/ui.js`, `src/icons.js` | Panels, switches, flowers, faces and icons |
-| `src/store.js` | What the app knows and every way to change it (tested) |
-| `src/demo.js` | The made-up people. Goes when Neon arrives |
-| `src/theme.css` | Colours, type and shapes, copied from Mimi's Blossom look |
-| `src/app.css` | Layout and components |
-| `vendor/` | Preact and htm in one file |
+| --- | --- |
+| `src/store.js` | The state and every change to it. Growth is worked out here. |
+| `src/plant.js` | The plant, drawn from one number between 0 and 1. |
+| `src/scene.js` | Moves the plant, pours the water, drops the food. |
+| `src/today.js`, `src/garden.js` | The two pages. |
+| `src/setup.js` | First-time questions and the habit form. |
+| `src/app.js` | Saving, sheets and moving between pages. |
+| `src/theme.css`, `src/app.css` | Colours and type, then the screens. |
 
-Run the tests with `npm test`. For checking screens, the page takes `?scene=morning`, `both`, `quiet`, `break` or `new`, plus `&tab=together`, `&theme=dark` and `&sheet=checkin`, `note`, `add`, `habit` or `me`.
-
-Urbanist is under the SIL Open Font License (`assets/fonts`). Preact is MIT and htm is Apache 2.0 (`vendor`).
+Fonts: Urbanist and Caveat (SIL Open Font License). Preact (MIT) and htm (Apache 2.0) are in `vendor/`.
