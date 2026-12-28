@@ -1,132 +1,173 @@
 import { html, useEffect, useLayoutEffect, useRef } from '../vendor/htm-preact.js'
-import { camera, mount } from './plant.js'
+import { gradients } from './flowers.js'
+import { camera, mount, parts, plantGradients } from './plant.js'
+import { over, pour as pourAt } from './pour.js'
 
 export const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+/** One hidden drawing that holds every shared colour. Put it on the page once. */
+export const Colours = () => html`<svg class="colours" width="0" height="0" aria-hidden="true"><defs dangerouslySetInnerHTML=${{ __html: `${plantGradients()}${gradients()}
+  <radialGradient id="p-glow"><stop offset="0.5" style="stop-color:var(--sun);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--sun);stop-opacity:0"/></radialGradient>
+  <linearGradient id="p-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sun)"/><stop offset="1" style="stop-color:var(--sun-low)"/></linearGradient>
+  <linearGradient id="p-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ground)"/><stop offset="1" style="stop-color:var(--ground-low)"/></linearGradient>` }} /></svg>`
 
-// Where the plant food lands on the soil
-const FALL = [-24, -13, -4, 7, 16, 26, -31, 11]
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const MOTES = Array.from({ length: 8 }, (_, i) => ({ x: ((i * 37 + 11) % 100) / 100, y: ((i * 53 + 20) % 70) / 100, r: 1.1 + (i % 3) * 0.5, p: i * 1.7 }))
+const REST = 25000 // the wind drops after this long without a touch, to save the battery
 
 /**
  * The plant in its place: sky, sun, table and pot.
  *
- * `g`, `water` and `food` (each 0 to 1) are where the plant should be. When they
- * change it moves there. `from` is the growth to show first. A new `pour.key`
- * waters it on the way: with the can on the big scene, with a few drops on the
- * small one, and with plant food too when `pour.food` is true. `room` lifts the
- * plant to clear a taller panel.
+ * `g`, `water`, `food`, `bud` (each 0 to 1) and `flowers` are where the plant should
+ * be; when they change it moves there. `from` is what to show first: { g, flowers },
+ * with `flowers` the number already open. A new `pour.key` waters it on the way, and
+ * adds plant food when `pour.food` is true. `room` lifts the plant to clear a taller panel.
  */
-export function Scene({ g, from, water = 0, food = 0, bloom, small = false, room = 0, instant = false, pour, still = false, onSettled, label }) {
+export function Scene({ g, from, water = 0, food = 0, bud = 0, flowers = [], small = false, room = 0, instant = false, pour, onSettled, label }) {
   const svg = useRef()
-  const plant = useRef()
-  const cam = useRef()
-  const ground = useRef()
-  const sun = useRef()
-  const now = useRef({ g: from ?? g, water: from === undefined ? water : 0, food: from === undefined ? food : 0 })
-  const size = useRef([0, 0])
-  const paint = useRef()
-  const settled = useRef(onSettled)
-  settled.current = onSettled
-
-  const draw = () => {
-    const [w, h] = size.current
-    if (!w) return
-    const bottom = small ? 10 : Math.min(236, Math.max(196, h * 0.26)) + room
-    const c = camera(now.current.g, w, h, { top: small ? 8 : Math.max(124, h * 0.155), bottom, near: small ? 105 : 200 })
-    cam.current.setAttribute('transform', `translate(${c.x} ${c.y}) scale(${c.k})`)
-    const table = h - bottom - (small ? 16 : 34)
-    ground.current?.setAttribute('d', `M0 ${table}H${w}V${h}H0Z`)
-    const r = small ? h * 0.36 : Math.min(w * 0.4, h * 0.24)
-    sun.current.setAttribute('r', r)
-    sun.current.setAttribute('cx', w * 0.5)
-    sun.current.setAttribute('cy', small ? h * 0.44 : table - r * 1.32)
-    paint.current(now.current.g, { ...now.current, bloom })
+  const el = useRef({})
+  const it = useRef(null)
+  if (!it.current) {
+    it.current = {
+      now: { g: from ? from.g : g, water: from ? 0 : water, food: from ? 0 : food, bud: from ? 0 : bud },
+      open: flowers.map((_, i) => (from && i >= from.flowers ? 0 : 1)),
+      flowers, size: [0, 0], gust: 0, touched: 0, awake: true, move: null, frame: 0, poured: small ? pour?.key : undefined,
+    }
   }
-  const drawNow = useRef(draw)
-  drawNow.current = draw
+  const me = it.current
+  me.settled = onSettled
+
+  // Everything below runs on one clock, so nothing drifts apart.
+  const act = useRef(null)
+  if (!act.current) {
+    const paint = () => {
+      const [w, h] = me.size
+      if (!w) return
+      const bottom = me.small ? 12 : Math.min(250, Math.max(206, h * 0.275)) + me.room
+      const c = camera(me.now.g, w, h, { top: me.small ? 10 : Math.max(118, h * 0.15), bottom, near: me.small ? 105 : 200 })
+      el.current.cam.setAttribute('transform', `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${c.k.toFixed(4)})`)
+      const table = h - bottom - (me.small ? 16 : 34)
+      el.current.ground?.setAttribute('d', `M0 ${table}H${w}V${h}H0Z`)
+      const r = me.small ? h * 0.36 : Math.min(w * 0.4, h * 0.22)
+      const y = me.small ? h * 0.44 : table - r * 1.34
+      el.current.sun.setAttribute('transform', `translate(${w / 2} ${y}) scale(${r})`)
+      me.plant.paint(parts(me.now.g, { ...me.now, flowers: me.flowers.map((f, i) => ({ ...f, open: me.open[i] })) }))
+    }
+    const wind = (t, strength, perk) => {
+      me.plant.wind(t / 1000, strength, perk)
+      const [w, h] = me.size
+      el.current.motes?.childNodes.forEach((m, i) => {
+        const p = MOTES[i]
+        const y = (p.y * h - ((t / 1000) * (5 + i)) % (h * 0.7) + h * 0.7) % (h * 0.7)
+        m.setAttribute('cx', (p.x * w + Math.sin(t / 2600 + p.p) * 16).toFixed(1))
+        m.setAttribute('cy', (y + h * 0.04).toFixed(1))
+        m.setAttribute('opacity', (0.5 * Math.min(1, strength) * Math.sin(Math.PI * Math.min(1, y / (h * 0.7)))).toFixed(2))
+      })
+    }
+    let last = 0
+    let calm = 1
+    const tick = (t) => {
+      me.frame = 0
+      if (!me.awake) return
+      let perk = 0
+      const m = me.move
+      if (m) {
+        m.t0 ??= t
+        const ms = t - m.t0
+        const at = ([a, b]) => Math.min(1, Math.max(0, (ms - a) / b))
+        for (const k in m.when) if (k !== 'open') me.now[k] = m.from[k] + (m.to[k] - m.from[k]) * ease(at(m.when[k]))
+        me.open = me.flowers.map((_, i) => (i < m.known ? 1 : over(at([m.when.open[0] + (i - m.known) * 260, m.when.open[1]]))))
+        const p = (ms - m.when.g[0]) / (m.when.g[1] * 1.15)
+        if (m.watering && p > 0 && p < 1) perk = Math.sin(p * Math.PI * 3) * Math.exp(-p * 3.4) * 0.045
+        if (m.watering) me.pour.paint(pourAt(ms, { small: me.small, food: m.food }))
+        paint()
+        if (ms >= m.last) act.current.finish()
+      }
+      // The wind is slow, so half the frames are plenty when nothing else moves.
+      if (m || t - last > 30) {
+        const idle = t - me.touched > REST && !m
+        calm += ((idle ? 0 : 1) - calm) * 0.03
+        me.gust *= 0.965
+        wind(t, calm * (1 + me.gust), perk)
+        last = t
+        if (idle && calm < 0.01) return
+      }
+      me.frame = requestAnimationFrame(tick)
+    }
+    act.current = {
+      paint,
+      run() { if (!me.frame && me.awake && !reduced()) me.frame = requestAnimationFrame(tick) },
+      touch(strength = 0) { me.touched = performance.now(); me.gust = Math.min(4, me.gust + strength); this.run() },
+      finish() {
+        const to = me.move?.to
+        me.move = null
+        if (to) me.now = { ...to }
+        me.open = me.flowers.map(() => 1)
+        me.pour.clear()
+        paint()
+        me.settled?.()
+      },
+    }
+  }
+  me.small = small
+  me.room = room
 
   useLayoutEffect(() => {
-    paint.current = mount(plant.current)
+    me.plant = mount(el.current.plant)
+    me.pour = mount(el.current.pour)
     const measure = () => {
       const b = svg.current.getBoundingClientRect()
       if (!b.width) return
-      size.current = [b.width, b.height]
-      svg.current.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`)
-      drawNow.current()
+      // A page transition can scale the box for a moment; the layout size is the true one.
+      me.size = [svg.current.clientWidth || b.width, svg.current.clientHeight || b.height]
+      svg.current.setAttribute('viewBox', `0 0 ${me.size[0]} ${me.size[1]}`)
+      act.current.paint()
     }
     measure()
-    if (typeof ResizeObserver === 'undefined') return undefined
-    const ro = new ResizeObserver(measure)
-    ro.observe(svg.current)
-    return () => ro.disconnect()
-  }, [])
-
-  const poured = useRef(small ? pour?.key : undefined)
-  useEffect(() => {
-    const start = { ...now.current }
-    const end = { g, water, food }
-    const watering = Boolean(pour && pour.key !== poured.current && !still)
-    poured.current = pour?.key
-    const finish = () => { now.current = end; drawNow.current(); settled.current?.() }
-    if (instant || reduced() || (start.g === g && start.water === water && start.food === food)) { finish(); return undefined }
-    // [starts at, lasts], in milliseconds
-    const at = !watering ? { g: [0, 700], water: [0, 400], food: [0, 300] }
-      : small ? { g: [450, 1100], water: [350, 700], food: [900, 250] }
-        : { g: [1900, 2300], water: [800, 1500], food: [2500, 500] }
-    const last = Math.max(...Object.values(at).map(([a, b]) => a + b))
-    const t0 = performance.now()
-    let frame = 0
-    const step = (t) => {
-      const ms = t - t0
-      if (ms >= last) return finish()
-      for (const k in at) now.current[k] = start[k] + (end[k] - start[k]) * ease(Math.min(1, Math.max(0, (ms - at[k][0]) / at[k][1])))
-      drawNow.current()
-      frame = requestAnimationFrame(step)
-      return undefined
+    me.touched = performance.now()
+    act.current.run()
+    let ro
+    if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(svg.current) }
+    let io
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(([e]) => { me.awake = e.isIntersecting; if (me.awake) act.current.touch() })
+      io.observe(svg.current)
     }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [g, water, food, pour?.key, instant, still])
-  useEffect(() => drawNow.current(), [bloom])
-
-  // The leaves only move while the scene can be seen.
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined
-    const io = new IntersectionObserver(([e]) => svg.current?.classList.toggle('asleep', !e.isIntersecting))
-    io.observe(svg.current)
-    return () => io.disconnect()
+    const wake = () => { if (!document.hidden) act.current.touch() }
+    document.addEventListener('visibilitychange', wake)
+    return () => { ro?.disconnect(); io?.disconnect(); document.removeEventListener('visibilitychange', wake); cancelAnimationFrame(me.frame); me.awake = false }
   }, [])
-  const nudge = () => {
-    if (reduced()) return
-    plant.current.classList.remove('nudge')
-    plant.current.getBoundingClientRect()
-    plant.current.classList.add('nudge')
-  }
-  useEffect(() => { if (small && pour) nudge() }, [pour?.key])
 
-  const showPour = pour && !still
+  const names = flowers.map((f) => f.id).join()
+  useEffect(() => {
+    const same = me.flowers.filter((f, i) => flowers[i]?.id === f.id).length
+    if (same < me.flowers.length) me.plant.clear()
+    const known = me.fresh === undefined && from ? from.flowers : Math.min(same, flowers.length)
+    me.fresh = false
+    me.flowers = flowers
+    const to = { g, water, food, bud }
+    const watering = Boolean(pour && pour.key !== me.poured)
+    me.poured = pour?.key
+    me.pour.clear()
+    const moved = Object.keys(to).some((k) => me.now[k] !== to[k]) || known < flowers.length
+    if (instant || reduced() || !moved) { me.move = { to }; act.current.finish(); return }
+    // [starts at, lasts], in milliseconds
+    const when = !watering ? { g: [0, 700], water: [0, 400], food: [0, 300], bud: [0, 500], open: [200, 900] }
+      : small ? { g: [420, 1000], water: [330, 700], food: [1300, 100], bud: [500, 900], open: [900, 1000] }
+        : { g: [1700, 2200], water: [1000, 1500], food: [3150, 100], bud: [2300, 1400], open: [3300, 1300] }
+    const extra = flowers.length > known ? when.open[0] + when.open[1] + (flowers.length - known - 1) * 260 : 0
+    const last = Math.max(watering ? (small ? 1500 : 3300) : 0, when.g[0] + when.g[1], extra)
+    me.move = { from: { ...me.now }, to, known, when, last, watering, food: Boolean(pour?.food) }
+    me.touched = performance.now()
+    act.current.run()
+  }, [g, water, food, bud, names, pour?.key, instant])
+  useEffect(() => { act.current.paint() }, [room, small])
+
   return html`
-    <svg class=${`scene${small ? ' small' : ''}`} ref=${svg} role="img" aria-label=${label} onClick=${small ? undefined : nudge}>
-      <circle class="sun" ref=${sun} />
-      ${!small && html`<path class="ground" ref=${ground} />`}
-      <g ref=${cam}>
-        <g ref=${plant} />
-        ${showPour && html`
-          <g class="pour" key=${pour.key} aria-hidden="true">
-            ${!small && html`
-              <g transform="translate(-9 0)"><g class="can"><g class="can-tip">
-                <path class="can-line" d="M112 -98C146 -104 148 -62 118 -60" />
-                <path class="can-spout" d="M84 -66L55 -88L50 -83L80 -52Z" />
-                <path class="can-spout" d="M58 -94L44 -81L48 -77L63 -89Z" />
-                <path class="can-body" d="M78 -98L116 -98L121 -46Q121 -42 117 -42L78 -42Q74 -42 74 -46Z" />
-                <path class="can-lip" d="M75 -103L119 -103L119 -95L75 -95Z" />
-              </g></g></g>`}
-            ${Array.from({ length: small ? 5 : 16 }, (_, i) => html`
-              <path key=${i} class="drop" d="M0 -5.5C2.7 -1.6 3.9 0 3.9 2.4A3.9 3.9 0 0 1 -3.9 2.4C-3.9 0 -2.7 -1.6 0 -5.5Z"
-                style=${{ '--x': `${small ? [-20, 14, -4, 24, -12][i] : 36 - (i % 4) * 5}px`, '--i': i }} />`)}
-            ${pour.food && FALL.map((x, i) => html`<circle key=${`f${i}`} class="grain" r="3" style=${{ '--x': `${x}px`, '--i': i }} />`)}
-          </g>`}
-      </g>
+    <svg class=${`scene${small ? ' small' : ''}`} ref=${svg} role="img" aria-label=${label} onPointerDown=${() => act.current.touch(2.4)}>
+      <g ref=${(e) => { el.current.sun = e }}><circle r="1.55" fill="url(#p-glow)" /><circle r="1" fill="url(#p-sun)" /></g>
+      ${!small && html`<path fill="url(#p-ground)" ref=${(e) => { el.current.ground = e }} />`}
+      ${!small && html`<g fill="#fffdf5" ref=${(e) => { el.current.motes = e }}>${MOTES.map((m, i) => html`<circle key=${i} r=${m.r} opacity="0" />`)}</g>`}
+      <g ref=${(e) => { el.current.cam = e }}><g ref=${(e) => { el.current.plant = e }} /><g ref=${(e) => { el.current.pour = e }} /></g>
     </svg>`
 }

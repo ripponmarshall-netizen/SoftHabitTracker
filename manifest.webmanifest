@@ -1,7 +1,7 @@
 {
   "name": "Soft Habits",
   "short_name": "Soft Habits",
-  "description": "A quiet daily habit tracker with a plant that grows as you go.",
+  "description": "A quiet daily habit tracker. One plant shows your streak, and a new flower opens on it every seven days.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
