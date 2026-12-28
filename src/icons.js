@@ -18,11 +18,9 @@ const PATHS = {
   drop: 'M12 3.5c3.2 4 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.8-6.5 6-10.5z',
   heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   music: 'M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
-  chat: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z',
-  house: 'M4 11l8-6.5 8 6.5M6 9.5V19h12V9.5M10 19v-5h4v5',
 }
 export const HABIT_ICONS = [
-  ['heart', 'Heart'], ['walk', 'Walk'], ['book', 'Book'], ['leaf', 'Leaf'], ['drop', 'Water'], ['moon', 'Moon'], ['music', 'Music'], ['chat', 'Chat'], ['house', 'Home'],
+  ['heart', 'Heart'], ['walk', 'Walk'], ['book', 'Book'], ['leaf', 'Leaf'], ['drop', 'Water'], ['moon', 'Moon'], ['music', 'Music'],
 ]
 
 export const Icon = ({ name, size = 22, width = 1.6, solid = false }) => html`
@@ -44,5 +42,5 @@ export const Face = ({ mood, size = 24, width = 1.3 }) => html`
 export const Flower = ({ mood, who, waiting }) => html`
   <span class=${`flower ${who}${mood ? ' open' : ''}`}>
     <span class="flower-petals" />
-    <span class="flower-heart">${mood ? html`<${Face} mood=${mood} size=${54} />` : waiting ? html`<${Icon} name="plus" size=${26} width=${2} />` : null}</span>
+    <span class="flower-heart">${mood ? html`<${Face} mood=${mood} size=${48} />` : waiting ? html`<${Icon} name="plus" size=${26} width=${2} />` : null}</span>
   </span>`

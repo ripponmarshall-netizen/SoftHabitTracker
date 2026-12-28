@@ -24,8 +24,17 @@ function load() {
 
 function applyTheme(theme) {
   const root = document.documentElement
-  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme
-  else delete root.dataset.theme
+  if (theme === 'light' || theme === 'dark') {
+    root.dataset.theme = theme
+    root.dataset.picked = ''
+  } else if ('picked' in root.dataset) {
+    delete root.dataset.theme
+    delete root.dataset.picked
+  }
+  // The phone's own bars match the page.
+  const now = root.dataset.theme
+  const dark = now === 'dark' || (now !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#1c1420' : '#fdf4ec'))
 }
 
 const TONES = ['butter', 'peri', 'sage', 'lav', 'peach']
@@ -62,7 +71,7 @@ function PairHero({ state, day, onMine, onTheirs }) {
 
 function HabitRow({ habit, tone, tick, friend, onToggle, onOpen }) {
   const done = S.isDone(tick)
-  const sub = tick === 'rest' ? 'Not today, and that’s fine' : tick === 'small' ? 'A smaller version, still counts' : habit.shared ? null : 'Just for you'
+  const sub = tick === 'rest' ? 'Not today, and that’s fine' : tick === 'small' ? 'Smaller, and it counts' : habit.shared ? null : 'Just for you'
   return html`
     <li class=${`habit${done ? ' done' : ''}${tick === 'rest' ? ' rest' : ''}`} style=${{ '--tone': `var(--soft-${tone})` }}>
       <button type="button" class="habit-main" onClick=${onOpen} aria-label=${`${habit.name}, options`}>

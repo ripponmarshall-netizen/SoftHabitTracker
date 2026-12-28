@@ -23,7 +23,7 @@ small { font-size: 14px; line-height: 18px; color: var(--text-2); }
 
 /* ------------------------------------------------------------ page */
 
-.page { position: relative; max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) var(--gutter) calc(var(--nav-space) + 44px); animation: rise 0.42s var(--spring) backwards; }
+.page { position: relative; max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) calc(var(--nav-space) + 44px); animation: rise 0.42s var(--spring) backwards; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .eyebrow { font-size: 16px; line-height: 22px; font-weight: 560; color: var(--text-2); }
 h1 { font-size: 38px; line-height: 42px; font-weight: 640; letter-spacing: -0.025em; }
@@ -34,18 +34,18 @@ h2 { font-size: 21px; line-height: 26px; font-weight: 660; letter-spacing: -0.01
 .decor { --d1: var(--soft-butter); --d2: var(--soft-peri); position: absolute; inset: 0 0 auto; height: 420px; overflow: hidden; pointer-events: none; }
 .decor::before, .decor::after { content: ''; position: absolute; transform: rotate(var(--turn, 0deg)); transition: transform 1.1s var(--spring), background-color 0.6s var(--ease); }
 .decor::before { width: 230px; height: 230px; top: -112px; right: -84px; background: var(--d1); -webkit-mask: var(--shape-star) center / contain no-repeat; mask: var(--shape-star) center / contain no-repeat; }
-.decor::after { width: 104px; height: 104px; top: 262px; left: -66px; background: var(--d2); -webkit-mask: var(--shape-flower) center / contain no-repeat; mask: var(--shape-flower) center / contain no-repeat; }
+.decor::after { width: 104px; height: 104px; top: 236px; left: -70px; background: var(--d2); -webkit-mask: var(--shape-flower) center / contain no-repeat; mask: var(--shape-flower) center / contain no-repeat; }
 .decor[data-tab='together'] { --d1: var(--soft-pink); --d2: var(--soft-butter); --turn: 70deg; }
 
 /* ------------------------------------------------------------ the two of them */
 
-.pair { margin: 18px 0 22px; text-align: center; }
+.pair { margin: 12px 0 18px; text-align: center; }
 .pair-row { display: flex; justify-content: center; gap: 10px; }
 .person { flex: 0 1 164px; display: flex; flex-direction: column; align-items: center; transition: transform 0.5s var(--spring-bouncy); }
 .person:active { transform: scale(0.95); }
 .person b { margin-top: 8px; font-size: 19px; line-height: 24px; }
 .person small { font-size: 15px; line-height: 20px; font-weight: 560; }
-.flower { --c: var(--soft-pink); --in: var(--card); position: relative; display: grid; place-items: center; width: min(148px, 38vw); aspect-ratio: 1; }
+.flower { --c: var(--soft-pink); --in: var(--card); position: relative; display: grid; place-items: center; width: min(134px, 35vw); aspect-ratio: 1; }
 .flower.open { --c: var(--ring-dinner); }
 .flower.friend { --c: var(--soft-peri); }
 .flower.friend.open { --c: var(--ring-lunch); }
@@ -56,7 +56,7 @@ h2 { font-size: 21px; line-height: 26px; font-weight: 660; letter-spacing: -0.01
 .flower-heart { position: relative; display: grid; place-items: center; width: 46%; aspect-ratio: 1; border-radius: 50%; background: var(--in); color: var(--text); }
 .flower.open .flower-heart { background: #fff; color: var(--ring-ink); }
 .flower.open .face { animation: hello 0.8s var(--ease) 0.35s; }
-.pair-line { margin-top: 14px; font-size: 16px; line-height: 22px; font-weight: 560; }
+.pair-line { margin-top: 10px; font-size: 16px; line-height: 22px; font-weight: 560; }
 
 /* ------------------------------------------------------------ cards */
 
@@ -70,15 +70,15 @@ h2 { font-size: 21px; line-height: 26px; font-weight: 660; letter-spacing: -0.01
 .icon-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--fill-2); transition: transform 0.5s var(--spring-snappy); }
 .icon-btn:active { transform: scale(0.9); }
 
-.habits { margin-top: 8px; }
-.habit { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; }
+.habits { margin-top: 6px; }
+.habit { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; }
 .habit-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; min-height: 56px; text-align: left; }
 .habit-icon { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--tone, var(--soft-peri)); }
 .habit-text { min-width: 0; display: grid; }
 .habit-text > span { font-size: 17px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
 .tick { position: relative; isolation: isolate; flex: none; width: 46px; height: 46px; margin-right: -4px; display: grid; place-items: center; color: var(--ring-ink); transition: transform 0.5s var(--spring-bouncy); }
 button.tick:active { transform: scale(0.85) rotate(-12deg); }
-.tick-shape { position: absolute; z-index: -1; inset: 6px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fill); }
+.tick-shape { position: absolute; z-index: -1; inset: 6px; border-radius: 50%; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 34%, transparent); }
 .habit.done .tick-shape { inset: 0; border-radius: 0; box-shadow: none; background: var(--ring-dinner); -webkit-mask: var(--shape-flower) center / contain no-repeat; mask: var(--shape-flower) center / contain no-repeat; animation: bloom 0.55s var(--spring-bouncy); }
 .habit.done .tick svg { animation: pop 0.4s var(--spring-bouncy) 0.12s backwards; }
 .habit.rest .tick { color: var(--text); }
@@ -136,7 +136,7 @@ button.tick:active { transform: scale(0.85) rotate(-12deg); }
 .segmented .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n)); border-radius: var(--r-full); background: var(--seg-thumb); box-shadow: var(--shadow-thumb); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.45s var(--spring-snappy); }
 .segmented button { position: relative; min-height: 44px; border-radius: var(--r-full); font-size: 15px; font-weight: 580; }
 .segmented button.on { color: var(--on-thumb); font-weight: 660; }
-.fine { margin: 14px 4px 0; font-size: 14px; line-height: 20px; color: var(--text-2); text-align: center; }
+.fine { margin: 14px 4px 0; font-size: 14px; line-height: 20px; color: var(--text-2); text-align: center; text-wrap: balance; }
 
 /* ------------------------------------------------------------ sheets */
 
@@ -179,8 +179,8 @@ button.tick:active { transform: scale(0.85) rotate(-12deg); }
 .option b, .switch-row b { font-size: 17px; line-height: 22px; font-weight: 640; }
 .option svg { flex: none; }
 
-.icons { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 2px; }
-.icons button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; transition: background-color 0.2s, transform 0.4s var(--spring-bouncy); }
+.icons { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.icons button { width: 44px; max-width: 100%; height: 44px; display: grid; place-items: center; border-radius: 50%; transition: background-color 0.2s, transform 0.4s var(--spring-bouncy); }
 .icons button.on { background: var(--seg-thumb); color: var(--on-thumb); transform: scale(1.04); }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; }
 .days button { width: 44px; max-width: 100%; height: 44px; border-radius: 50%; background: var(--sheet-card); box-shadow: var(--field-ring); font-family: var(--font-display); font-weight: 600; }
