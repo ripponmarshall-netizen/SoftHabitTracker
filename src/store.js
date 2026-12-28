@@ -171,7 +171,7 @@ export function bloom(s, today, random = Math.random) {
     here++
   }
   while (here > due) {
-    const newest = got.findLastIndex((f) => f.plant === plan.start)
+    const newest = got.map((f) => f.plant).lastIndexOf(plan.start)
     plan = { ...plan, next: got[newest].id }
     got = got.filter((_, i) => i !== newest)
     here--
@@ -197,10 +197,11 @@ export const editHabit = (s, id, change, today = isoDay(), random) => ease({ ...
 /** Off the list from today. What it already gave the plant stays. */
 export const removeHabit = (s, id, today, random) => ease({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, to: today } : h)) }, today, random)
 
-/** Hard only counts misses from the day it is picked. Leaving hard keeps the streak as it is. */
+/** Hard counts misses from the day it is picked, or from the next if today was already begun
+ *  under an easier goal. Leaving hard keeps the streak as it is. */
 export function setLevel(s, level, today, random) {
   if (level === s.plan.level) return s
-  if (level === 'hard') return { ...s, plan: { ...s.plan, level, strictFrom: today } }
+  if (level === 'hard') return { ...s, plan: { ...s.plan, level, strictFrom: s.days[today] ? addDays(today, 1) : today } }
   const now = streak(s)
   const left = Math.max(TINY, s.plan.days - now.days)
   const soft = { ...s, plan: { ...s.plan, level, strictFrom: null, grown0: now.g, left, missed0: '' } }

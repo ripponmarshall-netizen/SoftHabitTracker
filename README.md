@@ -36,6 +36,7 @@ There is no account, no server and no reminder yet.
 | `src/scene.js` | Sky, sun and pot, and everything that moves. |
 | `src/album.js` | The flower collection, and the moment a new one opens. |
 | `src/today.js`, `src/garden.js` | The two pages. |
+| `src/welcome.js` | How it works: three pictures shown before set-up, and again from Settings. |
 | `src/setup.js` | First-time questions and the habit form. |
 | `src/app.js` | Saving, sheets and moving between pages. |
 | `src/theme.css`, `src/app.css` | Colours and type, then the screens. |

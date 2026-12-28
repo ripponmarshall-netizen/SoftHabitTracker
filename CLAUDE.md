@@ -6,6 +6,7 @@ A solo habit tracker with a growing plant. The owner builds from an iPhone, so k
 - **The plant is the streak.** It counts full days of growth. A random flower opens on it every seven (`BLOOM_EVERY`), and joins the collection.
 - **Old saves must keep working.** `clean()` in `src/store.js` upgrades them. Misses on hard count only from `strictFrom`, so an update can never reset a plant.
 - **No food, weight or exercise targets**, in ideas or in copy.
+- **How it works** (`src/welcome.js`) shows the real pages, drawn small with a made-up plant. Keep it to three screens with one short line each, and never save its made-up plant.
 - **Two pages.** Anything else goes in a sheet.
 - **Look:** cream paper, charcoal, one warm accent, green only from the plant. Minimal and not too girly. Handwriting is for short asides.
 - **The plant** (`src/plant.js`) is a pure function of growth. `parts(g)` must return the same keys in the same order for every `g`; the drawing is built once and only its attributes change. One clock in `src/scene.js` drives the plant, the water and the wind, and honours reduced motion.
