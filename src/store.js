@@ -61,8 +61,10 @@ export function daysText(days) {
  */
 const newPlan = ({ days, level }, today, total0 = 0) => ({ start: today, days, level, grown0: 0, total0, left: days, missed0: '', strictFrom: level === 'hard' ? today : null, told: '', next: null })
 
+const newId = () => Math.random().toString(36).slice(2, 12)
 export const start = ({ days, level, habits }, today) => ({
   v: 2,
+  id: newId(), // tells a plant from one started over from nothing
   plan: newPlan({ days, level }, today),
   habits: habits.map((h, i) => makeHabit(h, `h${i + 1}`, today)),
   days: {},
@@ -296,7 +298,7 @@ export function clean(s, today = isoDay()) {
     const got = (Array.isArray(s.got) ? s.got : []).filter((f) => known(f) && isDay(f.on)).map((f) => ({ id: f.id, on: f.on, g: f.g, plant: text(f.plant, 24), seen: Boolean(f.seen) }))
     const shelf = (Array.isArray(s.shelf) ? s.shelf : []).filter((x) => isDay(x?.from) && isDay(x?.to) && num(x.days))
       .map((x) => ({ from: x.from, to: x.to, days: x.days, level: LEVELS[x.level] ? x.level : 'soft', flowers: (Array.isArray(x.flowers) ? x.flowers : []).filter(known).map(({ id, g }) => ({ id, g })) }))
-    return { v: 2, plan, habits, days, got, seen: num(s.seen) ? s.seen : 0, shelf }
+    return { v: 2, id: text(s.id, 24), plan, habits, days, got, seen: num(s.seen) ? s.seen : 0, shelf }
   } catch { return null }
 }
 

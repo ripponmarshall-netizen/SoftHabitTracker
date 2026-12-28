@@ -21,9 +21,21 @@ Plain files, no build step. GitHub Pages serves the `main` branch as it is, so m
 
 ## Where things are kept
 
-Everything is saved in the browser on that phone and nowhere else. Settings has a backup to copy or save as a file, and brings one back. On an iPhone, add it to the Home Screen: Safari can clear a website's data after about a week without a visit.
+On the phone first, so the app opens and works with no signal and no account. Sign in from Settings and the same plant is also kept in an account on Neon:
 
-There is no account, no server and no reminder yet.
+- Signing in on another phone brings the plant there. Changes made on both, even with no signal, are put together. If a phone and the account hold two different plants, the app asks which to keep, and the flowers of both stay.
+- An empty phone never replaces a plant in the account.
+- Neon also keeps how each account stood on the last 30 days it was used (`garden_copies`).
+- Signing out takes the plant off that phone, but only once the account has all of it.
+- Each account can only read its own plant. Whoever owns the Neon project can see everything in it.
+
+On an iPhone, staying signed in needs iOS 26.2 or later. Add the app to the Home Screen first and sign in there, because Safari and the Home Screen app keep separate storage. Settings also has a backup to copy or save as a file.
+
+### Neon
+
+`neon/schema.sql` is the whole database: run it once on a project with Neon Auth and the Data API on. The two addresses in `src/cloud.js` are public by design. Nothing secret belongs in this repository. In Neon Auth, the site's address must be a trusted domain. To stop new accounts, turn off sign-ups there.
+
+There are no reminders yet.
 
 ## Files
 
@@ -37,8 +49,13 @@ There is no account, no server and no reminder yet.
 | `src/album.js` | The flower collection, and the moment a new one opens. |
 | `src/today.js`, `src/garden.js` | The two pages. |
 | `src/welcome.js` | How it works: three pictures shown before set-up, and again from Settings. |
+| `src/cloud.js` | Sign-in and saving to Neon. |
+| `src/merge.js` | Puts two copies of a plant together. |
+| `src/account.js` | The account in Settings, signing in, and choosing between two plants. |
 | `src/setup.js` | First-time questions and the habit form. |
 | `src/app.js` | Saving, sheets and moving between pages. |
+| `sw.js` | Lets the app open with no signal. |
+| `neon/schema.sql` | The database. |
 | `src/theme.css`, `src/app.css` | Colours and type, then the screens. |
 
 Fonts: Urbanist and Caveat (SIL Open Font License). Preact (MIT) and htm (Apache 2.0) are in `vendor/`.

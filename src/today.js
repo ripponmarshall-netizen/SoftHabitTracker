@@ -58,7 +58,7 @@ const Row = ({ habit, done, onToggle, onOpen }) => html`
     </button>
   </li>`
 
-export function Today({ state, today, day, pour, onDay, onTick, onAdd, onEdit, onSettings, onPlant, onTold }) {
+export function Today({ state, today, day, pour, onDay, onTick, onAdd, onEdit, onSettings, onPlant, onTold, ask, onAccount, onLater }) {
   const habits = S.habitsFor(state, day)
   const done = S.doneOn(state, day)
   const count = habits.filter((h) => done.includes(h.id)).length
@@ -85,6 +85,16 @@ export function Today({ state, today, day, pour, onDay, onTick, onAdd, onEdit, o
           <div class="pair">
             <button type="button" class="btn quiet" onClick=${() => onDay(miss)}>I did finish it</button>
             <button type="button" class="btn quiet" onClick=${onTold}>Start fresh</button>
+          </div>
+        </section>`}
+
+      ${ask && !miss && html`
+        <section class="card notice">
+          <h2>${ask === 'again' ? 'Sign in again' : 'Keep your plant safe'}</h2>
+          <p>${ask === 'again' ? 'Your sign-in ran out. Everything is still on this phone, but new days aren’t being saved to your account.' : 'It’s only on this phone for now. Save it to an account and a new phone can bring it back.'}</p>
+          <div class="pair">
+            <button type="button" class="btn" onClick=${onAccount}>${ask === 'again' ? 'Sign in' : 'Save it'}</button>
+            ${ask === 'first' && html`<button type="button" class="btn quiet" onClick=${onLater}>Not now</button>`}
           </div>
         </section>`}
 
