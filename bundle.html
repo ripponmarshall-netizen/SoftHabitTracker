@@ -264,7 +264,7 @@ small {
   position: relative;
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 18px) var(--gutter) calc(var(--nav-space) + 44px);
+  padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) calc(var(--nav-space) + 44px);
   animation: rise 0.42s var(--spring) backwards;
 }
 .page-head {
@@ -329,8 +329,8 @@ h2 {
 .decor::after {
   width: 104px;
   height: 104px;
-  top: 262px;
-  left: -66px;
+  top: 236px;
+  left: -70px;
   background: var(--d2);
   -webkit-mask: var(--shape-flower) center / contain no-repeat;
   mask: var(--shape-flower) center / contain no-repeat;
@@ -341,7 +341,7 @@ h2 {
   --turn: 70deg;
 }
 .pair {
-  margin: 18px 0 22px;
+  margin: 12px 0 18px;
   text-align: center;
 }
 .pair-row {
@@ -375,7 +375,7 @@ h2 {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(148px, 38vw);
+  width: min(134px, 35vw);
   aspect-ratio: 1;
 }
 .flower.open {
@@ -425,7 +425,7 @@ h2 {
   animation: hello 0.8s var(--ease) 0.35s;
 }
 .pair-line {
-  margin-top: 14px;
+  margin-top: 10px;
   font-size: 16px;
   line-height: 22px;
   font-weight: 560;
@@ -475,14 +475,14 @@ h2 {
   transform: scale(0.9);
 }
 .habits {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .habit {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 62px;
+  min-height: 58px;
 }
 .habit-main {
   flex: 1;
@@ -532,7 +532,7 @@ button.tick:active {
   z-index: -1;
   inset: 6px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--fill);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 34%, transparent);
 }
 .habit.done .tick-shape {
   inset: 0;
@@ -853,6 +853,7 @@ button.tick:active {
   line-height: 20px;
   color: var(--text-2);
   text-align: center;
+  text-wrap: balance;
 }
 .sheet-backdrop {
   position: fixed;
@@ -1039,13 +1040,13 @@ button.tick:active {
   flex: none;
 }
 .icons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px 2px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
 }
 .icons button {
   width: 44px;
+  max-width: 100%;
   height: 44px;
   display: grid;
   place-items: center;
@@ -1850,9 +1851,7 @@ button.tick:active {
     leaf: "M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7",
     drop: "M12 3.5c3.2 4 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.8-6.5 6-10.5z",
     heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
-    music: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
-    chat: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z",
-    house: "M4 11l8-6.5 8 6.5M6 9.5V19h12V9.5M10 19v-5h4v5"
+    music: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"
   };
   var HABIT_ICONS = [
     ["heart", "Heart"],
@@ -1861,9 +1860,7 @@ button.tick:active {
     ["leaf", "Leaf"],
     ["drop", "Water"],
     ["moon", "Moon"],
-    ["music", "Music"],
-    ["chat", "Chat"],
-    ["house", "Home"]
+    ["music", "Music"]
   ];
   var Icon = ({ name, size = 22, width = 1.6, solid = false }) => fe`
   <svg viewBox="0 0 24 24" width=${size} height=${size} fill=${solid ? "currentColor" : "none"} stroke="currentColor"
@@ -1880,7 +1877,7 @@ button.tick:active {
   var Flower = ({ mood, who, waiting }) => fe`
   <span class=${`flower ${who}${mood ? " open" : ""}`}>
     <span class="flower-petals" />
-    <span class="flower-heart">${mood ? fe`<${Face} mood=${mood} size=${54} />` : waiting ? fe`<${Icon} name="plus" size=${26} width=${2} />` : null}</span>
+    <span class="flower-heart">${mood ? fe`<${Face} mood=${mood} size=${48} />` : waiting ? fe`<${Icon} name="plus" size=${26} width=${2} />` : null}</span>
   </span>`;
 
   // ../../claude/softhabittracker/src/ui.js
@@ -1985,6 +1982,8 @@ button.tick:active {
     const root = document.documentElement;
     if (theme === "light" || theme === "dark") root.dataset.theme = theme;
     else delete root.dataset.theme;
+    const dark = theme === "dark" || theme !== "light" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m2) => m2.setAttribute("content", dark ? "#1c1420" : "#fdf4ec"));
   }
   var TONES = ["butter", "peri", "sage", "lav", "peach"];
   function PairHero({ state, day, onMine, onTheirs }) {
