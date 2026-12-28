@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="112" fill="#fdf4ec"/><g transform="translate(0.0 0.0) scale(1.0)">
+    <g fill="#a9bff4" transform="translate(222 190) rotate(30 125 125) scale(2.5)"><circle cx="50.0" cy="23.0" r="22.5"/><circle cx="73.4" cy="36.5" r="22.5"/><circle cx="73.4" cy="63.5" r="22.5"/><circle cx="50.0" cy="77.0" r="22.5"/><circle cx="26.6" cy="63.5" r="22.5"/><circle cx="26.6" cy="36.5" r="22.5"/><circle cx="50" cy="50" r="30"/></g>
+    <g fill="#f59fce" transform="translate(40 72) scale(2.5)"><circle cx="50.0" cy="23.0" r="22.5"/><circle cx="73.4" cy="36.5" r="22.5"/><circle cx="73.4" cy="63.5" r="22.5"/><circle cx="50.0" cy="77.0" r="22.5"/><circle cx="26.6" cy="63.5" r="22.5"/><circle cx="26.6" cy="36.5" r="22.5"/><circle cx="50" cy="50" r="30"/></g>
+    <circle cx="347" cy="315" r="50" fill="#fff"/><circle cx="165" cy="197" r="50" fill="#fff"/>
+    <g fill="none" stroke="#261a29" stroke-width="8" stroke-linecap="round">
+      <path d="M145 188v5M185 188v5M146 210c5 9 11 13 19 13s14-4 19-13"/>
+      <path d="M327 306v5M367 306v5M328 328c5 9 11 13 19 13s14-4 19-13"/>
+    </g></g>
+</svg>
