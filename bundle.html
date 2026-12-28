@@ -2010,7 +2010,7 @@ button.tick:active {
   }
   function HabitRow({ habit, tone, tick, friend, onToggle, onOpen }) {
     const done = isDone(tick);
-    const sub = tick === "rest" ? "Not today, and that’s fine" : tick === "small" ? "A smaller version, still counts" : habit.shared ? null : "Just for you";
+    const sub = tick === "rest" ? "Not today, and that’s fine" : tick === "small" ? "Smaller, and it counts" : habit.shared ? null : "Just for you";
     return fe`
     <li class=${`habit${done ? " done" : ""}${tick === "rest" ? " rest" : ""}`} style=${{ "--tone": `var(--soft-${tone})` }}>
       <button type="button" class="habit-main" onClick=${onOpen} aria-label=${`${habit.name}, options`}>
