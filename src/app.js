@@ -7,6 +7,7 @@ import { Colours, reduced } from './scene.js'
 import { blank, HabitForm, Length, Levels, Setup } from './setup.js'
 import { Today } from './today.js'
 import { Segmented, Sheet } from './ui.js'
+import { Welcome } from './welcome.js'
 
 // ---------------------------------------------------------------- saved on this phone
 
@@ -95,7 +96,7 @@ function Restore({ replaces, onRestore }) {
     </div>`
 }
 
-function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, onCopied }) {
+function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, onCopied, onTour }) {
   const [sure, setSure] = useState(false)
   const full = S.growth(state) >= 1
   return html`
@@ -108,6 +109,7 @@ function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, on
         <${Backup} state=${state} onCopied=${onCopied} />
         <button type="button" class="btn quiet" onClick=${onRestore}>Bring back a backup</button>
       </div>
+      <button type="button" class="btn quiet tour" onClick=${onTour}>See how it works again</button>
       <button type="button" class="link danger" onClick=${() => (sure ? onClear() : setSure(true))}>${sure ? 'Tap again to clear everything' : 'Clear everything and start over'}</button>
     </div>`
 }
@@ -143,6 +145,7 @@ function App() {
   const [pour, setPour] = useState(null)
   const [preview, setPreview] = useState(false)
   const [theme, setTheme] = useState(() => read(THEME) || 'auto')
+  const [tour, setTour] = useState(() => !state)
   const saves = useRef(true)
   const date = useRef(today)
 
@@ -197,10 +200,10 @@ function App() {
   const fresh = state ? S.onPlant(state).filter((f) => !f.seen) : []
   const [reveal, setReveal] = useState(null)
   useEffect(() => {
-    if (!fresh.length || tab !== 'today' || sheet) return undefined
+    if (!fresh.length || tab !== 'today' || sheet || tour) return undefined
     const t = setTimeout(() => { setToast(null); setReveal(fresh) }, reduced() ? 300 : 2300)
     return () => clearTimeout(t)
-  }, [fresh.map((f) => f.id).join(), tab, Boolean(sheet)])
+  }, [fresh.map((f) => f.id).join(), tab, Boolean(sheet), tour])
   const seenGrowth = (seen) => {
     if (state.seen !== seen) setState((s) => ({ ...s, seen }))
     if (fresh.length) setTimeout(() => setReveal(fresh), 500)
@@ -215,14 +218,16 @@ function App() {
       onRemove=${() => { const id = sheet.habit.id; setState(S.removeHabit(state, id, today)); shut(); say('Taken off the list', () => setState((s) => S.editHabit(s, id, { to: null }, today))) }} />`}<//>`,
     settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState}
       onTheme=${(t) => { setTheme(t); if (t === 'auto') wipe(THEME); else write(THEME, t) }} onCopied=${() => say('Backup copied')}
+      onTour=${() => { close(); setTour(true) }}
       onRestore=${() => setSheet({ name: 'restore' })} onClear=${() => { wipe(KEY); setState(null); setTab('today'); close() }} /><//>`,
     next: () => html`<${Sheet} key="next" title="Your next plant" onClose=${close}><${NextPlant} state=${state} onStart=${(p) => { setState(S.nextPlant(state, p, today)); close(); go('today') }} /><//>`,
   }
 
   return html`
     <${Colours} />
+    ${tour && html`<${Welcome} today=${today} again=${Boolean(state)} onDone=${() => setTour(false)} />`}
     ${!state
-      ? html`<${Setup} onRestore=${() => setSheet({ name: 'restore' })} onDone=${(p) => { setState(S.start(p, today)); go('plant') }} />`
+      ? !tour && html`<${Setup} onRestore=${() => setSheet({ name: 'restore' })} onDone=${(p) => { setState(S.start(p, today)); go('plant') }} />`
       : tab === 'today'
         ? html`<${Today} state=${state} today=${today} day=${day} pour=${pour} onDay=${(d) => { setDay(d < state.plan.start ? state.plan.start : d > today ? today : d); setPour(null) }} onTick=${tick}
             onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet({ name: 'edit', habit })} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} onTold=${() => setState(S.tellMiss(state))} />`

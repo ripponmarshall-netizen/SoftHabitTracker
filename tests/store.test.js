@@ -297,3 +297,17 @@ test('watering draws the same shapes from start to end', () => {
     }
   }
 })
+
+test('switching to hard after ticking today does not turn today into a miss, but tomorrow counts', () => {
+  const day = '2026-06-01'
+  const next = S.addDays(day, 1)
+  let s = S.start({ days: 30, level: 'soft', habits: ['a', 'b', 'c', 'd'].map((name) => ({ name, icon: 'leaf', colour: 'sage', when: 'any', days: S.EVERY_DAY })) }, day)
+  s = S.setTick(S.setTick(s, day, 'h1', true, day), day, 'h2', true, day)
+  assert.equal(S.wholeDays(s), 1)
+  s = S.setLevel(s, 'hard', day)
+  s = S.closeDays(s, next)
+  assert.equal(S.wholeDays(s), 1)
+  assert.equal(S.goalOn(s, next), 4)
+  s = S.closeDays(S.setTick(s, next, 'h1', true, next), S.addDays(next, 1))
+  assert.equal(S.wholeDays(s), 0)
+})

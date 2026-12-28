@@ -93,8 +93,9 @@ function Ahead({ at, days, mine, onMove, onBack }) {
   useEffect(() => {
     if (!playing) return undefined
     let frame = 0
-    const t0 = performance.now()
+    let t0 // a frame's own time can be earlier than the tap that asked for it
     const step = (t) => {
+      t0 ??= t
       const v = Math.min(1, (t - t0) / 10000)
       onMove(v)
       if (v < 1) frame = requestAnimationFrame(step)
