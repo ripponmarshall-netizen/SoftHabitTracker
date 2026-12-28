@@ -25,7 +25,7 @@ export function Sheet({ title, onClose, children }) {
   const onKey = (e) => {
     if (e.key === 'Escape') return close()
     if (e.key !== 'Tab') return
-    const items = [...panel.current.querySelectorAll('button:not(:disabled), input, a[href]')]
+    const items = [...panel.current.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, a[href]')]
     if (!items.length) return
     const edge = e.shiftKey ? items[0] : items[items.length - 1]
     if (document.activeElement === edge || (e.shiftKey && document.activeElement === panel.current)) {
@@ -75,5 +75,3 @@ export function Segmented({ label, value, options, onChange }) {
     </div>`
 }
 
-/** Hearts and flowers thrown out once, when something nice happens. */
-export const Petals = () => html`<span class="petals" aria-hidden="true">${Array.from({ length: 12 }, (_, k) => html`<i key=${k} style=${{ '--k': k }} />`)}</span>`
