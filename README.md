@@ -1,19 +1,19 @@
 # Soft Habits
 
-A quiet daily habit tracker with a plant that grows as you go. Two pages:
+A quiet daily habit tracker. One plant shows your streak, and a random flower opens on it every seven full days. Two pages:
 
 - **Today**: the day's list. Each tick waters the plant.
-- **Plant**: the plant fills the screen, with your numbers under it.
+- **Plant**: the plant fills the screen, with your flowers and numbers under it.
 
-You choose how long the plant takes to bloom (30 to 75 days) and how you track:
+You choose how long the streak is (30 to 75 days) and how you track:
 
-| Tracking | A full day of growth is |
-| --- | --- |
-| Soft | half of the day's list |
-| Medium | three quarters of it |
-| Hard | all of it |
+| Tracking | A full day is | A missed day |
+| --- | --- | --- |
+| Soft | half of the day's list | pauses the streak |
+| Medium | three quarters of it | pauses the streak |
+| Hard | all of it | starts the streak and the plant again |
 
-Every tick adds some growth on all three. Miss a day and the plant waits: it never shrinks, wilts or dies, so the finish just moves. Reaching the day's goal adds plant food.
+Collected flowers are kept whatever happens. There are 30 to find, picked at random, and ones you haven't got yet come first. On hard, ticking a day you did finish but forgot to mark brings the streak back. A day with nothing on the list is never a miss, and neither is today until it is over.
 
 ## Running it
 
@@ -29,9 +29,12 @@ There is no account, no server and no reminder yet.
 
 | File | What it does |
 | --- | --- |
-| `src/store.js` | The state and every change to it. Growth is worked out here. |
+| `src/store.js` | The state and every change to it: ticks, streak, resets and flowers. |
+| `src/flowers.js` | The 30 flowers, drawn in code. |
 | `src/plant.js` | The plant, drawn from one number between 0 and 1. |
-| `src/scene.js` | Moves the plant, pours the water, drops the food. |
+| `src/pour.js` | The watering can, drops and plant food. |
+| `src/scene.js` | Sky, sun and pot, and everything that moves. |
+| `src/album.js` | The flower collection, and the moment a new one opens. |
 | `src/today.js`, `src/garden.js` | The two pages. |
 | `src/setup.js` | First-time questions and the habit form. |
 | `src/app.js` | Saving, sheets and moving between pages. |

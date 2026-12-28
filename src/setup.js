@@ -1,6 +1,5 @@
 import { html, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
-import { BLOOMS } from './plant.js'
 import { HABIT_ICONS, Icon } from './icons.js'
 import { Scene } from './scene.js'
 import { Segmented } from './ui.js'
@@ -17,7 +16,6 @@ const IDEAS = [
   ['Write a few lines', 'pen', 'butter', 'evening'],
   ['Asleep on time', 'moon', 'plum', 'evening'],
 ].map(([name, icon, colour, when]) => ({ name, icon, colour, when, days: S.EVERY_DAY }))
-const BLOOM_NAMES = { coral: 'Coral', butter: 'Butter', blue: 'Blue', plum: 'Plum' }
 
 export const Length = ({ value, min = S.MIN_DAYS, onChange }) => html`
   <div class="length">
@@ -28,17 +26,12 @@ export const Length = ({ value, min = S.MIN_DAYS, onChange }) => html`
   </div>`
 
 export const Levels = ({ value, onChange }) => html`
-  <div class="levels" role="radiogroup" aria-label="How to track">
+  <div class="card levels" role="radiogroup" aria-label="How to track">
     ${Object.entries(S.LEVELS).map(([key, l]) => html`
       <button type="button" key=${key} role="radio" aria-checked=${key === value} class="level" onClick=${() => onChange(key)}>
         <span class="level-mark">${key === value && html`<${Icon} name="check" size=${16} width=${3} />`}</span>
         <span><b>${l.name}</b><small>${l.line}</small></span>
       </button>`)}
-  </div>`
-
-export const Blooms = ({ value, onChange }) => html`
-  <div class="swatches" role="radiogroup" aria-label="Flower colour">
-    ${BLOOMS.map((b) => html`<button type="button" key=${b} role="radio" aria-checked=${b === value} aria-label=${BLOOM_NAMES[b]} style=${{ '--c': `var(--f-${b})` }} onClick=${() => onChange(b)} />`)}
   </div>`
 
 export const blank = () => ({ name: '', icon: 'leaf', colour: 'sage', when: 'any', days: S.EVERY_DAY })
@@ -79,7 +72,6 @@ export function HabitForm({ habit, action, onSave, onRemove }) {
 export function Setup({ onDone, onRestore }) {
   const [step, setStep] = useState(0)
   const [days, setDays] = useState(30)
-  const [bloom, setBloom] = useState('coral')
   const [level, setLevel] = useState('soft')
   const [picked, setPicked] = useState([])
   const [own, setOwn] = useState('')
@@ -94,24 +86,28 @@ export function Setup({ onDone, onRestore }) {
   const next = () => { setStep(step + 1); window.scrollTo?.(0, 0) }
   return html`
     <main class="setup" key=${step}>
-      <p class="hand">${step ? html`<button type="button" class="link" onClick=${() => setStep(step - 1)}>Back</button>` : 'Soft Habits'}<span>${step + 1} of 3</span></p>
+      <header class="setup-top">
+        ${step ? html`<button type="button" class="round" aria-label="Back" onClick=${() => setStep(step - 1)}><${Icon} name="back" /></button>` : html`<span class="hand">Soft Habits</span>`}
+        <span class="dots" role="img" aria-label=${`Step ${step + 1} of 3`}>${[0, 1, 2].map((i) => html`<i key=${i} class=${i === step ? 'on' : ''} />`)}</span>
+      </header>
       ${step === 0 && html`
-        <h1>How long will it grow?</h1>
-        <p class="lead">Your plant starts as a seedling and takes this many full days to bloom.</p>
-        <div class="setup-plant"><${Scene} small g=${0} bloom=${bloom} label="A seedling in a pot" /></div>
+        <h1>How long is your streak?</h1>
+        <p class="lead">A seedling grows with every full day. A surprise flower opens on it every seven.</p>
+        <div class="setup-plant"><${Scene} small g=${0} label="A seedling in a pot" /></div>
         <${Length} value=${days} onChange=${setDays} />
-        <div class="field row"><span>Flower colour</span><${Blooms} value=${bloom} onChange=${setBloom} /></div>
-        <button type="button" class="btn" onClick=${next}>Next</button>
-        <button type="button" class="btn quiet" onClick=${onRestore}>I have a backup</button>`}
+        <p class="note">That’s ${Math.floor(days / S.BLOOM_EVERY)} flowers, out of 30 to collect.</p>
+        <div class="setup-foot">
+          <button type="button" class="btn" onClick=${next}>Next</button>
+          <button type="button" class="btn quiet" onClick=${onRestore}>I have a backup</button>
+        </div>`}
       ${step === 1 && html`
         <h1>How do you want to track?</h1>
-        <p class="lead">Every habit you tick waters the plant a little, whichever you choose.</p>
+        <p class="lead">This decides what counts as a full day, and what a missed one does. You can change it later.</p>
         <${Levels} value=${level} onChange=${setLevel} />
-        <p class="lead">Miss a day and the plant waits for you. It never shrinks or wilts, so the finish just moves.</p>
-        <button type="button" class="btn" onClick=${next}>Next</button>`}
+        <div class="setup-foot"><button type="button" class="btn" onClick=${next}>Next</button></div>`}
       ${step === 2 && html`
         <h1>What do you want to do each day?</h1>
-        <p class="lead">Start with a few. You can change them any time.</p>
+        <p class="lead">${level === 'hard' ? 'On hard you’ll need all of these every day, so start small.' : 'Start with a few. You can change them any time.'}</p>
         <div class="ideas">
           ${[...IDEAS, ...picked.filter((p) => !IDEAS.some((i) => i.name === p.name))].map((h) => html`
             <button type="button" key=${h.name} aria-pressed=${has(h.name)} style=${{ '--c': `var(--${h.colour})` }} onClick=${() => toggle(h)}><${Icon} name=${h.icon} size=${20} />${h.name}</button>`)}
@@ -120,6 +116,6 @@ export function Setup({ onDone, onRestore }) {
           <input type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Add your own" aria-label="Add your own" value=${own} onInput=${(e) => setOwn(e.currentTarget.value)} />
           <button type="submit" class="round solid" aria-label="Add" disabled=${!own.trim()}><${Icon} name="plus" width=${2} /></button>
         </form>
-        <button type="button" class="btn" disabled=${!picked.length} onClick=${() => onDone({ days, level, bloom, habits: picked })}>${picked.length ? `Plant it with ${picked.length} habit${picked.length === 1 ? '' : 's'}` : 'Pick at least one'}</button>`}
+        <div class="setup-foot"><button type="button" class="btn" disabled=${!picked.length} onClick=${() => onDone({ days, level, habits: picked })}>${picked.length ? `Plant it with ${picked.length} habit${picked.length === 1 ? '' : 's'}` : 'Pick at least one'}</button></div>`}
     </main>`
 }

@@ -1,8 +1,10 @@
 import { html, render, useEffect, useRef, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
 import { Icon } from './icons.js'
+import { Reveal } from './album.js'
 import { Garden } from './garden.js'
-import { Blooms, blank, HabitForm, Length, Levels, Setup } from './setup.js'
+import { Colours, reduced } from './scene.js'
+import { blank, HabitForm, Length, Levels, Setup } from './setup.js'
 import { Today } from './today.js'
 import { Segmented, Sheet } from './ui.js'
 
@@ -14,13 +16,16 @@ const read = (k) => { try { return localStorage.getItem(k) } catch { return null
 const write = (k, v) => { try { localStorage.setItem(k, v); return true } catch { return false } }
 const wipe = (k) => { try { localStorage.removeItem(k) } catch { /* nothing to clear */ } }
 
+/** Everything a state needs when it is opened, or when a new day begins. */
+const ready = (state, today) => S.bloom(S.closeDays(state, today), today)
+
 function load() {
   const raw = read(KEY)
   if (!raw) return null
   let state = null
-  try { state = S.clean(JSON.parse(raw)) } catch { /* handled below */ }
-  if (!state) write(`${KEY}:unreadable`, raw) // kept, so it can still be rescued
-  return state
+  try { state = S.clean(JSON.parse(raw), S.isoDay()) } catch { /* handled below */ }
+  if (!state) { write(`${KEY}:unreadable`, raw); return null } // kept, so it can still be rescued
+  return ready(state, S.isoDay())
 }
 
 function applyTheme(theme) {
@@ -78,7 +83,7 @@ function Backup({ state, onCopied }) {
 function Restore({ replaces, onRestore }) {
   const [text, setText] = useState('')
   const [wrong, setWrong] = useState(false)
-  const go = (t) => { const s = S.fromBackup(t); if (s) onRestore(s); else setWrong(true) }
+  const go = (t) => { const s = S.fromBackup(t, S.isoDay()); if (s) onRestore(s); else setWrong(true) }
   const pick = async (e) => { const f = e.currentTarget.files[0]; if (f) go(await f.text()) }
   return html`
     <div class="form">
@@ -90,14 +95,13 @@ function Restore({ replaces, onRestore }) {
     </div>`
 }
 
-function Settings({ state, theme, onPlan, onTheme, onRestore, onClear, onCopied }) {
+function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, onCopied }) {
   const [sure, setSure] = useState(false)
   const full = S.growth(state) >= 1
   return html`
     <div class="form">
       ${!full && html`<div class="field"><span>Length</span><${Length} value=${state.plan.days} min=${Math.min(S.minDays(state), state.plan.days)} onChange=${(days) => onPlan(S.setDays(state, days))} /></div>`}
-      <div class="field"><span>Tracking</span><${Levels} value=${state.plan.level} onChange=${(level) => onPlan(S.setLevel(state, level))} /></div>
-      <div class="field row"><span>Flower colour</span><${Blooms} value=${state.plan.bloom} onChange=${(bloom) => onPlan({ ...state, plan: { ...state.plan, bloom } })} /></div>
+      <div class="field"><span>Tracking</span><${Levels} value=${state.plan.level} onChange=${(level) => onPlan(S.setLevel(state, level, today))} /></div>
       <div class="field"><span>Look</span><${Segmented} label="Look" value=${theme} options=${[['auto', 'Phone'], ['light', 'Light'], ['dark', 'Dark']]} onChange=${onTheme} /></div>
       <div class="field"><span>Backup</span>
         <p class="note">Everything is kept only on this phone. Clearing Safari’s data removes it, so keep a copy.</p>
@@ -111,18 +115,23 @@ function Settings({ state, theme, onPlan, onTheme, onRestore, onClear, onCopied 
 function NextPlant({ state, onStart }) {
   const [days, setDays] = useState(state.plan.days)
   const [level, setLevel] = useState(state.plan.level)
-  const [bloom, setBloom] = useState(state.plan.bloom)
   return html`
     <div class="form">
-      <p class="lead">This one goes on your shelf, under your numbers. Your habits stay the same.</p>
+      <p class="lead">This one goes on your shelf, under your flowers. Your habits stay the same.</p>
       <div class="field"><span>Length</span><${Length} value=${days} onChange=${setDays} /></div>
       <div class="field"><span>Tracking</span><${Levels} value=${level} onChange=${setLevel} /></div>
-      <div class="field row"><span>Flower colour</span><${Blooms} value=${bloom} onChange=${setBloom} /></div>
-      <button type="button" class="btn" onClick=${() => onStart({ days, level, bloom })}>Plant a seedling</button>
+      <button type="button" class="btn" onClick=${() => onStart({ days, level })}>Plant a seedling</button>
     </div>`
 }
 
 // ---------------------------------------------------------------- the app
+
+/** Moves between pages. Where the phone can, the small plant grows into the big one. */
+function shift(change) {
+  if (!document.startViewTransition || reduced()) return change()
+  document.startViewTransition(() => { change(); return new Promise((done) => { setTimeout(done, 30) }) })
+  return undefined
+}
 
 function App() {
   const [state, setState] = useState(load)
@@ -135,6 +144,7 @@ function App() {
   const [preview, setPreview] = useState(false)
   const [theme, setTheme] = useState(() => read(THEME) || 'auto')
   const saves = useRef(true)
+  const date = useRef(today)
 
   useEffect(() => {
     if (!state) return
@@ -148,7 +158,11 @@ function App() {
     const wake = () => {
       if (document.hidden) return
       const now = S.isoDay()
-      setToday((was) => { if (was !== now) setDay(now); return now })
+      if (now === date.current) return
+      date.current = now
+      setToday(now)
+      setDay(now)
+      setState((s) => s && ready(s, now))
     }
     const other = (e) => { if (e.key === KEY && e.newValue) setState(load()) }
     document.addEventListener('visibilitychange', wake)
@@ -164,48 +178,65 @@ function App() {
 
   const say = (text, undo) => setToast({ key: Date.now() + Math.random(), text, undo })
   const close = () => setSheet(null)
-  const go = (to) => { setTab(to); setPour(null); setToast(null); setDay(today); window.scrollTo?.(0, 0) }
+  const go = (to) => shift(() => { setTab(to); setPour(null); setToast(null); setDay(today); window.scrollTo?.(0, 0) })
 
   const tick = (habit, on) => {
     const before = S.dayGrowth(state, day)
     const next = S.setTick(state, day, habit.id, on, today)
     setState(next)
-    if (!on) { setToast(null); return }
-    const after = S.dayGrowth(next, day)
-    const fed = after >= 1 && before < 1
+    setToast(null)
+    if (!on) return
+    const fed = S.dayGrowth(next, day) >= 1 && before < 1
     setPour({ key: Date.now(), food: fed })
-    say(fed ? 'Watered, and plant food added' : 'Watered', () => setState((s) => S.setTick(s, day, habit.id, false, today)))
+    if (fed) {
+      const n = S.wholeDays(next)
+      say(n ? `A full day. Your streak is ${n}.` : 'A full day')
+    }
   }
-  const restore = (s) => { setState(s); setDay(today); setTab('today'); close(); say('Your backup is back') }
+  // New flowers get their own moment, once the plant has had time to open them.
+  const fresh = state ? S.onPlant(state).filter((f) => !f.seen) : []
+  const [reveal, setReveal] = useState(null)
+  useEffect(() => {
+    if (!fresh.length || tab !== 'today' || sheet) return undefined
+    const t = setTimeout(() => { setToast(null); setReveal(fresh) }, reduced() ? 300 : 2300)
+    return () => clearTimeout(t)
+  }, [fresh.map((f) => f.id).join(), tab, Boolean(sheet)])
+  const seenGrowth = (seen) => {
+    if (state.seen !== seen) setState((s) => ({ ...s, seen }))
+    if (fresh.length) setTimeout(() => setReveal(fresh), 500)
+  }
+  const restore = (s) => { setState(ready(s, today)); setDay(today); setTab('today'); close(); say('Your backup is back') }
 
   const sheets = {
     restore: () => html`<${Sheet} key="restore" title="Bring back a backup" onClose=${close}><${Restore} replaces=${Boolean(state)} onRestore=${restore} /><//>`,
     add: () => html`<${Sheet} key="add" title="A new habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${blank()} action="Add it" onSave=${(h) => { setState(S.addHabit(state, h, today)); shut() }} />`}<//>`,
     edit: () => html`<${Sheet} key="edit" title="Edit habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${sheet.habit} action="Save"
-      onSave=${(h) => { setState(S.editHabit(state, h.id, h)); shut() }}
-      onRemove=${() => { const id = sheet.habit.id; setState(S.removeHabit(state, id, today)); shut(); say('Taken off the list', () => setState((s) => S.editHabit(s, id, { to: null }))) }} />`}<//>`,
-    settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} theme=${theme} onPlan=${setState}
+      onSave=${(h) => { setState(S.editHabit(state, h.id, h, today)); shut() }}
+      onRemove=${() => { const id = sheet.habit.id; setState(S.removeHabit(state, id, today)); shut(); say('Taken off the list', () => setState((s) => S.editHabit(s, id, { to: null }, today))) }} />`}<//>`,
+    settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState}
       onTheme=${(t) => { setTheme(t); if (t === 'auto') wipe(THEME); else write(THEME, t) }} onCopied=${() => say('Backup copied')}
       onRestore=${() => setSheet({ name: 'restore' })} onClear=${() => { wipe(KEY); setState(null); setTab('today'); close() }} /><//>`,
     next: () => html`<${Sheet} key="next" title="Your next plant" onClose=${close}><${NextPlant} state=${state} onStart=${(p) => { setState(S.nextPlant(state, p, today)); close(); go('today') }} /><//>`,
   }
 
   return html`
+    <${Colours} />
     ${!state
       ? html`<${Setup} onRestore=${() => setSheet({ name: 'restore' })} onDone=${(p) => { setState(S.start(p, today)); go('plant') }} />`
       : tab === 'today'
         ? html`<${Today} state=${state} today=${today} day=${day} pour=${pour} onDay=${(d) => { setDay(d < state.plan.start ? state.plan.start : d > today ? today : d); setPour(null) }} onTick=${tick}
-            onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet({ name: 'edit', habit })} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} />`
-        : html`<${Garden} key=${state.plan.start + state.shelf.length} state=${state} today=${today} onSeen=${(seen) => setState((s) => ({ ...s, seen }))} onNext=${() => setSheet({ name: 'next' })} onPreview=${setPreview} />`}
+            onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet({ name: 'edit', habit })} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} onTold=${() => setState(S.tellMiss(state))} />`
+        : html`<${Garden} key=${state.plan.start + state.shelf.length} state=${state} today=${today} onSeen=${seenGrowth} onNext=${() => setSheet({ name: 'next' })} onPreview=${setPreview} />`}
     ${state && !(preview && tab === 'plant') && html`
-      <nav class="tabs" aria-label="Pages">
+      <nav class="tabs" aria-label="Pages" data-at=${tab}>
         <button type="button" aria-current=${tab === 'today' ? 'page' : undefined} onClick=${() => go('today')}><${Icon} name="list" />Today</button>
         <button type="button" aria-current=${tab === 'plant' ? 'page' : undefined} onClick=${() => go('plant')}><${Icon} name="sprout" />Plant</button>
       </nav>`}
     <div class="toast-place" role="status">
       ${toast && html`<div class="toast" key=${toast.key}><span>${toast.text}</span>${toast.undo && html`<button type="button" onClick=${() => { toast.undo(); setToast(null) }}>Undo</button>`}</div>`}
     </div>
-    ${sheet && sheets[sheet.name]()}`
+    ${sheet && sheets[sheet.name]()}
+    ${reveal && html`<${Reveal} flowers=${reveal} total=${S.collected(state).size} onDone=${() => { setReveal(null); setState((s) => S.seeFlowers(s)) }} />`}`
 }
 
 // iPhone Safari only shows pressed states once something listens for touches.

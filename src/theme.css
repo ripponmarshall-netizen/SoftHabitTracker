@@ -1,5 +1,5 @@
 /* Colours, type and shape. Cream paper, charcoal ink and one warm accent; the
-   plant brings the green. Keep the two dark blocks identical. */
+   plant and its flowers bring the rest. Keep the two dark blocks identical. */
 
 @font-face { font-family: 'Urbanist'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('../assets/fonts/urbanist.woff2') format('woff2'); }
 @font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('../assets/fonts/caveat.woff2') format('woff2'); }
@@ -14,35 +14,23 @@
   --text: #2e2a26;
   --text-2: #6b6258;
   --accent: #d96f4a;
-  --accent-ink: #a8482a;
-  --on-accent: #2e2a26;
   --ink: #2e2a26;
   --on-ink: #fbf7ef;
-  --hero: #f3dccb;
-  --sun: #f6dc93;
-  --sky: #f8ead9;
-  --ground: #ecd9c3;
-  --water: #5f8fb4;
-  --food: #d9a22e;
+  --sun: #fae3a2;
+  --sun-low: #f4cf85;
+  --sky: #fbf0e0;
+  --sky-low: #f5dfcb;
+  --ground: #ead3ba;
+  --ground-low: #e2c7aa;
+  --leaf: #8eae75;
   /* Habit colours: the shape behind the picture, and its tick */
   --coral: #ee9e88;
   --sage: #a9bf8d;
   --blue: #93b3cf;
   --plum: #bf8fa6;
   --butter: #efcb6f;
-  /* Plant */
-  --leaf-0: #7fa06a; --leaf-0b: #6b8c59;
-  --leaf-1: #8eae75; --leaf-1b: #789862;
-  --leaf-2: #6f9265; --leaf-2b: #5d7f55;
-  --rib: #5a7a51;
-  --stem: #7a9860;
-  --pot: #cf7552; --pot-side: #bf6746; --rim: #dc8460;
-  --soil: #7a5a47; --wet: #553c30;
-  --f-coral: #ee9470; --f-coral-in: #cf6844;
-  --f-butter: #f2ce72; --f-butter-in: #d99f35;
-  --f-blue: #9dbcd8; --f-blue-in: #6b92b7;
-  --f-plum: #c78ea8; --f-plum-in: #a0627f;
-  --shadow: 0 1px 2px rgb(80 55 30 / 0.04), 0 10px 24px -16px rgb(80 55 30 / 0.22);
+  --shadow: 0 1px 1px rgb(84 58 32 / 0.04), 0 3px 8px -2px rgb(84 58 32 / 0.05), 0 14px 28px -16px rgb(84 58 32 / 0.16);
+  --lift: 0 2px 6px rgb(60 40 20 / 0.08), 0 18px 40px -14px rgb(60 40 20 / 0.3);
   --font: 'Urbanist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --hand: 'Caveat', 'Bradley Hand', cursive;
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
@@ -61,16 +49,17 @@
     --text: #f5eee2;
     --text-2: #b9ae9f;
     --accent: #e58762;
-    --accent-ink: #f0a184;
     --ink: #f5eee2;
     --on-ink: #2e2a26;
-    --hero: #3a2d26;
-    --sun: #57492d;
+    --sun: #6a5730;
+    --sun-low: #574322;
     --sky: #26211d;
-    --ground: #3a2f27;
-    --water: #86b2d4;
-    --food: #e5b64c;
-    --shadow: none;
+    --sky-low: #322923;
+    --ground: #3f332a;
+    --ground-low: #33291f;
+    --leaf: #8eae75;
+    --shadow: 0 0 0 1px rgb(255 240 220 / 0.05);
+    --lift: 0 18px 40px -14px rgb(0 0 0 / 0.6);
   }
 }
 :root[data-theme='dark'] {
@@ -83,29 +72,15 @@
   --text: #f5eee2;
   --text-2: #b9ae9f;
   --accent: #e58762;
-  --accent-ink: #f0a184;
   --ink: #f5eee2;
   --on-ink: #2e2a26;
-  --hero: #3a2d26;
-  --sun: #57492d;
+  --sun: #6a5730;
+  --sun-low: #574322;
   --sky: #26211d;
-  --ground: #3a2f27;
-  --water: #86b2d4;
-  --food: #e5b64c;
-  --shadow: none;
+  --sky-low: #322923;
+  --ground: #3f332a;
+  --ground-low: #33291f;
+  --leaf: #8eae75;
+  --shadow: 0 0 0 1px rgb(255 240 220 / 0.05);
+  --lift: 0 18px 40px -14px rgb(0 0 0 / 0.6);
 }
-
-/* The plant's colours */
-.p-shade { fill: #503820; opacity: 0.13; }
-.p-pot { fill: var(--pot); } .p-pot-side { fill: var(--pot-side); } .p-rim { fill: var(--rim); }
-.p-soil { fill: var(--soil); } .p-wet { fill: var(--wet); } .p-grain { fill: var(--food); }
-.p-stem { fill: var(--stem); }
-.p-leaf.t0 { fill: var(--leaf-0); } .p-leaf-low.t0 { fill: var(--leaf-0b); }
-.p-leaf.t1 { fill: var(--leaf-1); } .p-leaf-low.t1 { fill: var(--leaf-1b); }
-.p-leaf.t2 { fill: var(--leaf-2); } .p-leaf-low.t2 { fill: var(--leaf-2b); }
-.p-rib { fill: none; stroke: var(--rib); stroke-width: 1.6; stroke-linecap: round; opacity: 0.55; }
-.p-petal.coral { fill: var(--f-coral); } .p-petal-in.coral { fill: var(--f-coral-in); }
-.p-petal.butter { fill: var(--f-butter); } .p-petal-in.butter { fill: var(--f-butter-in); }
-.p-petal.blue { fill: var(--f-blue); } .p-petal-in.blue { fill: var(--f-blue-in); }
-.p-petal.plum { fill: var(--f-plum); } .p-petal-in.plum { fill: var(--f-plum-in); }
-.p-heart { fill: #f6dc93; } .p-heart-in { fill: #d9a22e; }
