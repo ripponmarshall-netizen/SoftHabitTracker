@@ -452,3 +452,11 @@ test('counts and pauses come back from a backup, and version two is read as it w
   const saved = JSON.parse(JSON.stringify({ ...two, v: 2, pauses: undefined, habits: two.habits.map(({ times, ...h }) => h) }))
   assert.deepEqual(S.clean(saved, at(8)), two)
 })
+
+test('the stem starts under the heap of soil at every size', () => {
+  for (const g of [0, 0.02, 0.1, 0.5, 1]) {
+    const stem = parts(g).find((p) => p[0] === 'plant')[3].find((p) => p[0] === 'stem')
+    const ys = stem[2].d.match(/-?[\d.]+ -?[\d.]+/g).map((p) => Number(p.split(' ')[1]))
+    assert.ok(Math.max(...ys) <= -5, `at ${g} it reaches ${Math.max(...ys)}`)
+  }
+})

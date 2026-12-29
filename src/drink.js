@@ -19,12 +19,13 @@ const isDark = () => {
 
 /**
  * `count` is how many are done. `from` is how many there were before the tap that opened this,
- * so that one is poured in too. `onAdd(n)` takes 1, 2 or -1.
+ * so that one is poured in too. `onAdd(n)` takes 1 or 2, or -1 or -2 to take them back.
  */
 export function Drink({ habit, count, from, today, onAdd, onEdit, onDone }) {
   const canvas = useRef()
   const water = useRef(null)
   const shown = useRef(from)
+  const poured = useRef(count > from ? [count - from] : []) // what each tap here added, so Undo takes back a whole bottle
   const [flat, setFlat] = useState(false)
   const { times } = habit
   const full = count >= times
@@ -47,6 +48,8 @@ export function Drink({ habit, count, from, today, onAdd, onEdit, onDone }) {
     return () => clearTimeout(t)
   }, [count, times])
 
+  const add = (glasses) => { poured.current.push(Math.min(glasses, times - count)); onAdd(glasses) }
+  const undo = () => onAdd(-Math.min(count, poured.current.pop() ?? 1))
   const left = times - count
   return html`
     <div class="drink">
@@ -60,11 +63,11 @@ export function Drink({ habit, count, from, today, onAdd, onEdit, onDone }) {
         ${full
           ? html`<button type="button" class="btn" onClick=${onDone}>${finished ? 'Water the plant' : 'Close'}</button>`
           : html`<div class="pills">
-              <button type="button" class="btn" onClick=${() => onAdd(1)}><${Icon} name="plus" size=${20} width=${2.2} />Glass</button>
-              ${times > BOTTLE && html`<button type="button" class="btn" onClick=${() => onAdd(BOTTLE)}><${Icon} name="plus" size=${20} width=${2.2} />Bottle<small>${BOTTLE} glasses</small></button>`}
+              <button type="button" class="btn" onClick=${() => add(1)}><${Icon} name="plus" size=${20} width=${2.2} />Glass</button>
+              ${times > BOTTLE && html`<button type="button" class="btn" onClick=${() => add(BOTTLE)}><${Icon} name="plus" size=${20} width=${2.2} />Bottle<small>${BOTTLE} glasses</small></button>`}
             </div>`}
         <div class="drink-more">
-          <button type="button" class="pill" disabled=${!count} onClick=${() => onAdd(-1)}><${Icon} name="undo" size=${18} width=${2} />Undo</button>
+          <button type="button" class="pill" disabled=${!count} onClick=${undo}><${Icon} name="undo" size=${18} width=${2} />Undo</button>
           <button type="button" class="pill" onClick=${onEdit}>${times === 1 ? 'Count more glasses' : 'Edit'}</button>
         </div>
       </div>

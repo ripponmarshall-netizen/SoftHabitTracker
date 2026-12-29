@@ -104,7 +104,7 @@ export function parts(growth, { water = 0, food = 0, flowers = [], bud = 0 } = {
   const place = (x, y, r = 0, k = 1) => `translate(${n(x)} ${n(y)}) rotate(${n(r)}) scale(${n(Math.max(0.001, k))})`
 
   // The pot stands on its saucer, seen a little from above, with the light from the upper left.
-  out.push(['cast', 'path', { fill: 'url(#p-cast)', d: 'M20 90L54 90L146 101Q158 108 126 110L20 110Z' }])
+  out.push(['cast', 'path', { fill: 'url(#p-cast)', d: 'M20 90L54 90L146 101Q158 107 126 108.5Q80 110 30 104Z' }])
   out.push(['shade', 'ellipse', { fill: 'url(#p-shade)', cx: 5, cy: 105, rx: 92, ry: 12 }])
   out.push(['dish', 'path', { fill: 'url(#p-rim)', d: 'M-66 92C-66 103 -40 110 0 110C40 110 66 103 66 92Z' }])
   out.push(['plate', 'ellipse', { fill: 'url(#p-plate)', cx: 0, cy: 92, rx: 66, ry: 11 }])
@@ -151,8 +151,9 @@ export function parts(growth, { water = 0, food = 0, flowers = [], bud = 0 } = {
   }
   branch(0)
   branch(1)
-  const pts = Array.from({ length: 25 }, (_, k) => stemAt((k / 24) * T))
-  pts[0].y = -8
+  // It starts under the little heap of soil, 8 up, and never below it.
+  const root = 8 / HEIGHT
+  const pts = Array.from({ length: 25 }, (_, k) => stemAt(root + (k / 24) * (T - root)))
   plant.push(['stem', 'path', { fill: 'url(#p-stem)', d: taper(pts, 4.4 + 8.5 * g, 2.6 + 0.8 * g) }])
   // Round, not flat: lit down its left side.
   plant.push(['stem2', 'path', { fill: 'none', stroke: '#d3e3b4', 'stroke-width': n(0.9 + 1.5 * g), 'stroke-linecap': 'round', opacity: 0.4, d: `M${pts.slice(1, 22).map((p, k) => `${n(p.x - (1.1 + 2.1 * g) * (1 - k / 26))} ${n(p.y)}`).join('L')}` }])
