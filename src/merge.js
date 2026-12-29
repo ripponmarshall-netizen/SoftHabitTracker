@@ -12,14 +12,20 @@ const pickEach = (m, t, b, both) => Object.fromEntries([...new Set([...Object.ke
   .map((k) => [k, pick(m[k], t[k], b[k], () => both(m[k], t[k], b[k]))]).filter(([, v]) => v !== undefined))
 const byKey = (list, key) => Object.fromEntries(list.map((x) => [key(x), x]))
 
+/** The higher count if both sides changed it. Adding them up would count a glass twice when a
+ *  save went through but its answer never came back. */
+const mergeCounts = (m = {}, t = {}, b = {}) => Object.fromEntries(Object.entries(pickEach(m, t, b, (x = 0, y = 0) => Math.max(x, y))).filter(([, n]) => n > 0))
+
 /** A tick made on either side stays, and one taken off on either side goes. */
 const mergeDay = (m, t, b) => {
   const [md, td, bd] = [m, t, b].map((d) => d?.done || [])
   const done = [...new Set([...td, ...md])].filter((id) => !bd.includes(id) || (md.includes(id) && td.includes(id)))
   const goals = [m, t].map((d) => d?.goal).filter(Boolean)
   const over = m?.over || t?.over
-  if (!done.length && !over) return undefined
-  return { done, goal: goals.length ? Math.min(...goals) : 0, ...(over && { over: true }) }
+  const counts = mergeCounts(m?.counts, t?.counts, b?.counts)
+  const some = Object.keys(counts).length > 0
+  if (!done.length && !over && !some) return undefined
+  return { done, goal: goals.length ? Math.min(...goals) : 0, ...(over && { over: true }), ...(some && { counts }) }
 }
 
 const number = (id) => Number(id.slice(1)) || 0
@@ -34,7 +40,7 @@ function ownIds(mine, theirs, base) {
   return {
     ...mine,
     habits: mine.habits.map((h) => (moved[h.id] ? { ...h, id: moved[h.id] } : h)),
-    days: Object.fromEntries(Object.entries(mine.days).map(([iso, d]) => [iso, { ...d, done: d.done.map((id) => moved[id] || id) }])),
+    days: Object.fromEntries(Object.entries(mine.days).map(([iso, d]) => [iso, { ...d, done: d.done.map((id) => moved[id] || id), ...(d.counts && { counts: Object.fromEntries(Object.entries(d.counts).map(([id, n]) => [moved[id] || id, n])) }) }])),
   }
 }
 
@@ -53,6 +59,10 @@ function mergeFlowers(mine, theirs, base) {
   }).sort((x, y) => (x.on === y.on ? 0 : x.on < y.on ? -1 : 1))
 }
 
+/** If both sides changed the same pause, the longer one stays, so that no day turns into a miss. */
+const mergePauses = (...sides) => Object.values(pickEach(...sides.map((list) => byKey(list, (p) => p.from)), (x, y) => (x && y ? (x.to > y.to ? x : y) : x || y)))
+  .sort((x, y) => (x.from < y.from ? -1 : 1))
+
 export function merge(mine, theirs, base) {
   if (same(mine, theirs) || same(theirs, base)) return mine
   if (same(mine, base)) return theirs
@@ -66,6 +76,7 @@ export function merge(mine, theirs, base) {
     plan: pick(m.plan, theirs.plan, base.plan, () => (theirs.plan.start > m.plan.start ? theirs.plan : m.plan)),
     habits: Object.values(habits).sort((x, y) => number(x.id) - number(y.id)),
     days: pickEach(m.days, theirs.days, base.days, mergeDay),
+    pauses: mergePauses(m.pauses, theirs.pauses, base.pauses),
     got: mergeFlowers(m, theirs, base),
     shelf: Object.values(shelf).sort((x, y) => (x.to < y.to ? -1 : 1)),
     seen: m.seen === base.seen ? theirs.seen : m.seen,
@@ -73,7 +84,7 @@ export function merge(mine, theirs, base) {
 }
 
 /** Nothing in it that anyone would miss. */
-export const isBare = (s) => !s.got.length && !s.shelf.length && !Object.values(s.days).some((d) => d.done.length)
+export const isBare = (s) => !s.got.length && !s.shelf.length && !Object.values(s.days).some((d) => d.done.length || d.counts)
 
 /** Keeps one of two plants that were never the same one. The other's flowers and shelf come along. */
 export const adopt = (kept, other) => ({

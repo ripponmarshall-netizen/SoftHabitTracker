@@ -2,7 +2,7 @@
 
 A quiet daily habit tracker. One plant shows your streak, and a random flower opens on it every seven full days. Two pages:
 
-- **Today**: the day's list. Each tick waters the plant.
+- **Today**: the day's list. Each tick waters the plant. A habit can ask for several times a day, and "Drink water" opens a page of water that rises with each glass.
 - **Plant**: the plant fills the screen, with your flowers and numbers under it.
 
 You choose how long the streak is (30 to 75 days) and how you track:
@@ -14,6 +14,8 @@ You choose how long the streak is (30 to 75 days) and how you track:
 | Hard | all of it | starts the streak and the plant again |
 
 Collected flowers are kept whatever happens. There are 30 to find, picked at random, and ones you haven't got yet come first. On hard, ticking a day you did finish but forgot to mark brings the streak back. A day with nothing on the list is never a miss, and neither is today until it is over.
+
+A habit with several times a day counts once the last one is done. For illness, travel or a rest, plan a pause in Settings, for up to 30 days: the list is put away and no day counts as missed, on hard too. It can start today or later, but can't reach back over a day already missed.
 
 ## Running it
 
@@ -45,6 +47,9 @@ There are no reminders yet.
 | `src/flowers.js` | The 30 flowers, drawn in code. |
 | `src/plant.js` | The plant, drawn from one number between 0 and 1. |
 | `src/pour.js` | The watering can, drops and plant food. |
+| `src/water.js` | The body of water, drawn by the phone's graphics chip. Needs nothing else, so other apps can use it. |
+| `src/drink.js` | The water page: glasses, a bottle and undo. |
+| `src/pause.js` | Planning a pause, and what Today shows during one. |
 | `src/scene.js` | Sky, sun and pot, and everything that moves. |
 | `src/album.js` | The flower collection, and the moment a new one opens. |
 | `src/today.js`, `src/garden.js` | The two pages. |

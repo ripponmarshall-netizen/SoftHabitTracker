@@ -1,7 +1,9 @@
 import { html } from '../vendor/htm-preact.js'
 import * as S from './store.js'
+import { countText, isWater } from './drink.js'
 import { STAGES, stageAt } from './plant.js'
 import { Icon } from './icons.js'
+import { Paused } from './pause.js'
 import { Scene } from './scene.js'
 
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -12,6 +14,7 @@ const dayName = (iso) => S.parseDay(iso).toLocaleDateString('en-GB', { weekday: 
 export function dayLine(state, iso, today) {
   const goal = S.goalOn(state, iso)
   const done = S.doneOn(state, iso).length
+  if (S.pauseOn(state, iso)) return iso === today ? 'On a pause. The streak waits for you.' : 'A paused day.'
   if (!goal) return 'Nothing on the list, so the plant is resting.'
   if (done >= goal) return iso === today ? 'Watered and fed. Today is a full day.' : 'This was a full day.'
   const more = goal - done
@@ -35,9 +38,10 @@ function Week({ state, today, day, onPick }) {
         const d = S.parseDay(iso)
         const g = S.dayGrowth(state, iso)
         const off = iso > today || iso < state.plan.start
+        const rest = S.pauseOn(state, iso)
         return html`
-          <button type="button" key=${iso} class=${`day${iso === today ? ' today' : ''}${g >= 1 ? ' full' : ''}`} disabled=${off}
-            aria-current=${iso === day ? 'date' : undefined} aria-label=${`${longDay(iso)}${off ? '' : g >= 1 ? ', a full day' : ''}`} onClick=${() => onPick(iso)}>
+          <button type="button" key=${iso} class=${`day${iso === today ? ' today' : ''}${g >= 1 ? ' full' : ''}${rest ? ' rest' : ''}`} disabled=${off}
+            aria-current=${iso === day ? 'date' : undefined} aria-label=${`${longDay(iso)}${rest ? ', paused' : off ? '' : g >= 1 ? ', a full day' : ''}`} onClick=${() => onPick(iso)}>
             <span>${LETTERS[d.getDay()]}</span>
             <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="ring" cx="20" cy="20" r="17.5" /><circle class="ring on" cx="20" cy="20" r="17.5" pathLength="100" stroke-dasharray=${`${g * 100} 100`} opacity=${g ? 1 : 0} /></svg>
             <b>${d.getDate()}</b>
@@ -47,25 +51,33 @@ function Week({ state, today, day, onPick }) {
     </nav>`
 }
 
-const Row = ({ habit, done, onToggle, onOpen }) => html`
-  <li class=${`habit${done ? ' done' : ''}`} style=${{ '--c': `var(--${habit.colour})` }}>
-    <button type="button" class="habit-main" onClick=${onOpen} aria-label=${`Edit ${habit.name}`}>
+const Row = ({ habit, count, onTick, onOpen }) => {
+  const done = count >= habit.times
+  const many = habit.times > 1
+  const more = [many && countText(habit, count), habit.days.length < 7 && S.daysText(habit.days)].filter(Boolean).join(' · ')
+  return html`
+  <li class=${`habit${done ? ' done' : ''}${many ? ' many' : ''}`} style=${{ '--c': `var(--${habit.colour})`, '--part': count / habit.times }}>
+    <button type="button" class="habit-main" onClick=${onOpen} aria-label=${isWater(habit) ? `Open ${habit.name}` : `Edit ${habit.name}`}>
       <span class="habit-icon"><${Icon} name=${habit.icon} size=${22} /></span>
-      <span class="habit-text"><span><em>${habit.name}</em></span>${habit.days.length < 7 && html`<small>${S.daysText(habit.days)}</small>`}</span>
+      <span class="habit-text"><span><em>${habit.name}</em></span>${more && html`<small>${more}</small>`}</span>
     </button>
-    <button type="button" class="tick" role="checkbox" aria-checked=${done} aria-label=${habit.name} onClick=${onToggle}>
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M6.5 12.6l3.7 3.7L17.6 8.5" /></svg></span>
+    <button type="button" class="tick" role=${many ? undefined : 'checkbox'} aria-checked=${many ? undefined : done} aria-label=${many ? `${habit.name}: ${countText(habit, count)}. ${done ? 'Change it' : 'Add one'}` : habit.name} onClick=${onTick}>
+      <span>
+        ${many && html`<svg class="part" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.75" /><circle class="on" cx="16" cy="16" r="14.75" pathLength="100" stroke-dasharray=${`${(100 * count) / habit.times} 100`} opacity=${count ? 1 : 0} /></svg>`}
+        ${many && !done ? html`<${Icon} name="plus" size=${18} width=${2.2} />` : html`<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M6.5 12.6l3.7 3.7L17.6 8.5" /></svg>`}
+      </span>
     </button>
   </li>`
+}
 
-export function Today({ state, today, day, pour, onDay, onTick, onAdd, onEdit, onSettings, onPlant, onTold, ask, onAccount, onLater }) {
+export function Today({ state, today, day, pour, hold = false, onDay, onTick, onAdd, onEdit, onPause, onBack, onSettings, onPlant, onTold, ask, onAccount, onLater }) {
   const habits = S.habitsFor(state, day)
   const done = S.doneOn(state, day)
-  const count = habits.filter((h) => done.includes(h.id)).length
   const { g } = S.streak(state)
   const streak = S.wholeDays(state)
   const earned = S.dayGrowth(state, day)
-  const goal = S.goalOn(state, day)
+  const pause = S.pauseOn(state, day)
+  const goal = pause ? 0 : S.goalOn(state, day)
   const isToday = day === today
   const miss = S.lostStreak(state) ? S.lastMiss(state) : null
   return html`
@@ -98,13 +110,15 @@ export function Today({ state, today, day, pour, onDay, onTick, onAdd, onEdit, o
           </div>
         </section>`}
 
+      ${pause && isToday && html`<${Paused} state=${state} pause=${pause} onBack=${onBack} onChange=${onPause} />`}
+
       <button type="button" class="hero" onClick=${onPlant} aria-label=${`Your plant: ${streak} day streak, ${STAGES[stageAt(g)][1]}. Open it.`}>
         <span class="hero-text">
           <span class="hero-streak"><strong>${streak}</strong><span>day<br />streak</span></span>
           <span class="drops" aria-hidden="true">${Array.from({ length: goal }, (_, i) => html`<i key=${i} class=${i < done.length ? 'on' : ''} />`)}</span>
           <small>${dayLine(state, day, today)}</small>
         </span>
-        <span class="hero-plant"><${Scene} small g=${g} water=${earned} food=${earned >= 1 ? 1 : 0} bud=${S.budNow(state)} flowers=${S.onPlant(state)} pour=${pour} label="" /></span>
+        <span class="hero-plant"><${Scene} small hold=${hold} g=${g} water=${earned} food=${earned >= 1 ? 1 : 0} bud=${S.budNow(state)} flowers=${S.onPlant(state)} pour=${pour} label="" /></span>
       </button>
 
       <${Week} state=${state} today=${today} day=${day} onPick=${onDay} />
@@ -115,10 +129,10 @@ export function Today({ state, today, day, pour, onDay, onTick, onAdd, onEdit, o
         return list.length > 0 && html`
           <section class="group" key=${key}>
             <h2>${name}<span>${list.filter((h) => done.includes(h.id)).length}/${list.length}</span></h2>
-            <ul class="card">${list.map((h) => html`<${Row} key=${h.id} habit=${h} done=${done.includes(h.id)} onToggle=${() => onTick(h, !done.includes(h.id))} onOpen=${() => onEdit(h)} />`)}</ul>
+            <ul class="card">${list.map((h) => html`<${Row} key=${h.id} habit=${h} count=${S.countOn(state, day, h)} onTick=${() => onTick(h)} onOpen=${() => onEdit(h)} />`)}</ul>
           </section>`
       })}
-      ${!habits.length && html`<p class="empty">Nothing on the list for ${isToday ? 'today' : dayName(day)}.</p>`}
-      ${isToday && html`<button type="button" class="add" onClick=${onAdd}><${Icon} name="plus" size=${20} width=${2} />Add a habit</button>`}
+      ${!habits.length && !(pause && isToday) && html`<p class="empty">${pause ? 'A paused day. Nothing was asked of you.' : `Nothing on the list for ${isToday ? 'today' : dayName(day)}.`}</p>`}
+      ${isToday && !pause && html`<button type="button" class="add" onClick=${onAdd}><${Icon} name="plus" size=${20} width=${2} />Add a habit</button>`}
     </main>`
 }

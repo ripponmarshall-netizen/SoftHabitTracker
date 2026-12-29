@@ -4,7 +4,9 @@ import { Icon } from './icons.js'
 import { AccountForm, AccountRow, Choice } from './account.js'
 import { Reveal } from './album.js'
 import * as Cloud from './cloud.js'
+import { countText, Drink, isWater } from './drink.js'
 import { Garden } from './garden.js'
+import { longDate, PauseForm } from './pause.js'
 import { Colours, reduced } from './scene.js'
 import { blank, HabitForm, Length, Levels, Setup } from './setup.js'
 import { Today } from './today.js'
@@ -99,13 +101,18 @@ function Restore({ replaces, onRestore }) {
     </div>`
 }
 
-function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, onCopied, onTour, onAccount, onSignOut }) {
+function Settings({ state, today, theme, onPlan, onPause, onTheme, onRestore, onClear, onCopied, onTour, onAccount, onSignOut }) {
   const [sure, setSure] = useState(false)
   const full = S.growth(state) >= 1
+  const pause = S.pauseAhead(state, today)
   return html`
     <div class="form">
       ${!full && html`<div class="field"><span>Length</span><${Length} value=${state.plan.days} min=${Math.min(S.minDays(state), state.plan.days)} onChange=${(days) => onPlan(S.setDays(state, days))} /></div>`}
       <div class="field"><span>Tracking</span><${Levels} value=${state.plan.level} onChange=${(level) => onPlan(S.setLevel(state, level, today))} /></div>
+      <div class="field"><span>Pause</span>
+        <p class="note">${!pause ? 'Away or unwell? Your streak can wait for you.' : pause.from <= today ? `On now. Back on ${longDate(pause.to)}.` : `From ${longDate(pause.from)}, back on ${longDate(pause.to)}.`}</p>
+        <button type="button" class="btn quiet" onClick=${onPause}>${pause ? 'Change your pause' : 'Take a pause'}</button>
+      </div>
       <div class="field"><span>Look</span><${Segmented} label="Look" value=${theme} options=${[['auto', 'Phone'], ['light', 'Light'], ['dark', 'Dark']]} onChange=${onTheme} /></div>
       <${AccountRow} onOpen=${onAccount} onSignOut=${onSignOut} />
       <div class="field"><span>Backup copy</span>
@@ -205,19 +212,48 @@ function App() {
   const close = () => setSheet(null)
   const go = (to) => shift(() => { setTab(to); setPour(null); setToast(null); setDay(today); window.scrollTo?.(0, 0) })
 
-  const tick = (habit, on) => {
-    const before = S.dayGrowth(state, day)
-    const next = S.setTick(state, day, habit.id, on, today)
+  /** Adds to a habit's count for the day on show, or takes some off. Always from the newest state, so quick taps all land. */
+  const waiting = useRef(null) // the plant's drink, while the water sheet is open
+  const log = (habit, more, sheetOpen = false) => {
+    const was = live.current
+    const count = S.countOn(was, day, habit)
+    const next = S.setCount(was, day, habit.id, count + more, today)
+    if (next === was) return
     setState(next)
     setToast(null)
-    if (!on) return
-    const fed = S.dayGrowth(next, day) >= 1 && before < 1
-    setPour({ key: Date.now(), food: fed })
-    if (fed) {
+    waiting.current = null
+    if (more < 0) return
+    if (!S.doneOn(next, day).includes(habit.id)) {
+      if (!sheetOpen) say(countText(habit, S.countOn(next, day, habit)), () => log(habit, -more))
+      return
+    }
+    const fed = S.dayGrowth(next, day) >= 1 && S.dayGrowth(was, day) < 1
+    const water = () => {
+      setPour({ key: Date.now(), food: fed })
+      if (!fed) return
       const n = S.wholeDays(next)
       say(n ? `A full day. Your streak is ${n}.` : 'A full day')
     }
+    if (sheetOpen) waiting.current = water
+    else water()
   }
+  const tick = (habit) => {
+    const count = S.countOn(state, day, habit)
+    const done = count >= habit.times
+    if (!isWater(habit) || (done && habit.times === 1)) return log(habit, done ? -1 : 1)
+    if (!done) log(habit, 1, true)
+    return setSheet({ name: 'water', id: habit.id, from: count })
+  }
+  /** Leaves the water sheet. If it finished the habit, the plant is watered where it can be seen. */
+  const leaveWater = (to = null) => {
+    setSheet(to)
+    const water = waiting.current
+    waiting.current = null
+    if (!water) return
+    window.scrollTo?.({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })
+    water()
+  }
+  const pauseTo = (next, text) => { setState(next); setDay(today); say(text) }
   // New flowers get their own moment, once the plant has had time to open them.
   const fresh = state ? S.onPlant(state).filter((f) => !f.seen) : []
   const [reveal, setReveal] = useState(null)
@@ -238,7 +274,15 @@ function App() {
     edit: () => html`<${Sheet} key="edit" title="Edit habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${sheet.habit} action="Save"
       onSave=${(h) => { setState(S.editHabit(state, h.id, h, today)); shut() }}
       onRemove=${() => { const id = sheet.habit.id; setState(S.removeHabit(state, id, today)); shut(); say('Taken off the list', () => setState((s) => S.editHabit(s, id, { to: null }, today))) }} />`}<//>`,
-    settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState}
+    water: () => {
+      const habit = state.habits.find((h) => h.id === sheet.id)
+      return habit && html`<${Sheet} key="water" kind="water" title=${habit.name} onClose=${() => leaveWater()}>${(shut) => html`<${Drink} habit=${habit} count=${S.countOn(state, day, habit)} from=${sheet.from} today=${day === today}
+        onAdd=${(n) => log(habit, n, true)} onEdit=${() => leaveWater({ name: 'edit', habit })} onDone=${shut} />`}<//>`
+    },
+    pause: () => html`<${Sheet} key="pause" title=${S.pauseAhead(state, today) ? 'Your pause' : 'Take a pause'} onClose=${close}>${(shut) => html`<${PauseForm} state=${state} today=${today}
+      onSave=${(next) => { const p = S.pauseAhead(next, today); shut(); pauseTo(next, p.from <= today ? `Paused. Back on ${longDate(p.to)}.` : `Your pause starts on ${longDate(p.from)}.`) }}
+      onEnd=${() => { shut(); pauseTo(S.endPause(state, today), S.pauseOn(state, today) ? 'Welcome back' : 'Your pause is cancelled') }} />`}<//>`,
+    settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState} onPause=${() => setSheet({ name: 'pause' })}
       onTheme=${(t) => { setTheme(t); if (t === 'auto') wipe(THEME); else write(THEME, t) }} onCopied=${() => say('Backup copied')}
       onTour=${() => { close(); setTour(true) }}
       onRestore=${() => setSheet({ name: 'restore' })} onClear=${() => { Cloud.cleared(); wipe(KEY); setState(null); setTab('today'); close() }}
@@ -253,8 +297,8 @@ function App() {
     ${!state
       ? !tour && html`<${Setup} onRestore=${() => setSheet({ name: 'restore' })} onAccount=${Cloud.available() && !cloud.user && (() => setSheet({ name: 'account' }))} onDone=${(p) => { setState(S.start(p, today)); go('plant') }} />`
       : tab === 'today'
-        ? html`<${Today} state=${state} today=${today} day=${day} pour=${pour} onDay=${(d) => { setDay(d < state.plan.start ? state.plan.start : d > today ? today : d); setPour(null) }} onTick=${tick}
-            onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet({ name: 'edit', habit })} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} onTold=${() => setState(S.tellMiss(state))}
+        ? html`<${Today} state=${state} today=${today} day=${day} pour=${pour} hold=${sheet?.name === 'water'} onDay=${(d) => { setDay(d < state.plan.start ? state.plan.start : d > today ? today : d); setPour(null) }} onTick=${tick}
+            onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet(isWater(habit) ? { name: 'water', id: habit.id, from: S.countOn(state, day, habit) } : { name: 'edit', habit })} onPause=${() => setSheet({ name: 'pause' })} onBack=${() => pauseTo(S.endPause(state, today), 'Welcome back')} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} onTold=${() => setState(S.tellMiss(state))}
             ask=${ask} onAccount=${() => setSheet({ name: 'account' })} onLater=${() => { write(ASKED, '1'); setAsked(true) }} />`
         : html`<${Garden} key=${state.plan.start + state.shelf.length} state=${state} today=${today} onSeen=${seenGrowth} onNext=${() => setSheet({ name: 'next' })} onPreview=${setPreview} />`}
     ${state && !(preview && tab === 'plant') && html`

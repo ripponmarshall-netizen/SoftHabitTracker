@@ -175,16 +175,21 @@ async function data(path, body, leaving, again) {
 /** Brings in what the account has. Nothing on this phone is lost by it. */
 function take(rev, raw) {
   if (!raw) return setAccount({ rev: 0, base: null }) // the account is empty: this phone's plant goes up
-  if (raw.v > 2) throw new CloudError('unread', 'Your account was saved by a newer version of the app. Close and reopen this one.')
+  if (raw.v > S.VERSION) throw new CloudError('unread', 'Your account was saved by a newer version of the app. Close and reopen this one.')
   const other = S.clean(raw)
   if (!other) throw new CloudError('unread', 'The copy in your account couldn’t be read, so it was left alone.')
   const mine = app.get()
-  if (!account.fresh) {
-    if (!mine) app.put(() => other)
-    else if (account.base) app.put((now) => merge(now, other, account.base))
-    else if (isBare(mine)) app.put(() => other)
-    else if (!isBare(other) && !same(mine, other)) { theirs = { rev, state: other }; throw new CloudError('choose', '') }
-  }
+  // The last copy both sides had may be from an older version of the app.
+  const base = account.base && (S.clean(account.base) || account.base)
+  // Another phone started over since. What was cleared here was an older plant, not that one.
+  const replaced = Boolean(base) && other.id !== base.id
+  if (!mine) {
+    if (!account.fresh || replaced) { app.put(() => other); return setAccount({ rev, base: other, fresh: false }) }
+  } else if ((!base && !account.fresh) || (replaced && mine.id !== base.id && mine.id !== other.id)) {
+    // Two plants that were never the same one.
+    if (isBare(mine)) { app.put(() => other); return setAccount({ rev, base: other, fresh: false }) }
+    if (!isBare(other) && !same(mine, other)) { theirs = { rev, state: other }; throw new CloudError('choose', '') }
+  } else if (!account.fresh) app.put((now) => merge(now, other, base))
   return setAccount({ rev, base: other })
 }
 
@@ -232,7 +237,7 @@ async function work(look, leaving) {
 export function choose(which) {
   const { rev, state: other } = theirs
   theirs = null
-  setAccount({ rev, base: other })
+  setAccount({ rev, base: other, fresh: false })
   app.put((mine) => (which === 'account' ? adopt(other, mine) : adopt(mine, other)))
   return sync()
 }
