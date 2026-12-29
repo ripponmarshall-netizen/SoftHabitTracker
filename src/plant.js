@@ -210,7 +210,7 @@ export function parts(growth, { water = 0, food = 0, flowers = [], bud = 0 } = {
     plant.push(['nb', 'g', { transform: place(p.x, p.y + 2, p.side * 7, b * 0.62), opacity: b ? 1 : 0 }, [['nbs', 'g', { sway: [1, 2.2] }, budShapes('nb')]]])
   }
   out.push(['plant', 'g', { sway: [0, 0.55, true] }, plant])
-  out.push(['foot', 'path', { fill: wet > 0.4 ? '#4c3529' : '#6a4d3d', d: 'M-13 -6.5Q-7 -11 0 -10.4Q8 -11 13 -6.5Q0 -2.8 -13 -6.5Z' }])
+  out.push(['foot', 'path', { fill: wet > 0.4 ? '#573e30' : '#7a5b49', d: 'M-15 -5.6Q-8 -11.4 0 -10.8Q9 -11.4 15 -5.6Q0 -0.6 -15 -5.6Z' }])
   return out
 }
 
