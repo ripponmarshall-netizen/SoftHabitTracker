@@ -4,8 +4,8 @@ import { Icon } from './icons.js'
 const CLOSE_MS = 280
 
 /** A panel that slides up. Closes by the cross, a tap outside, Escape or a pull down.
- *  `fixed` stays until one of its own buttons is pressed. */
-export function Sheet({ title, onClose, fixed = false, children }) {
+ *  `fixed` stays until one of its own buttons is pressed. `kind` is an extra class. */
+export function Sheet({ title, onClose, fixed = false, kind = '', children }) {
   const [closing, setClosing] = useState(false)
   const panel = useRef()
   const from = useRef(null)
@@ -52,7 +52,7 @@ export function Sheet({ title, onClose, fixed = false, children }) {
   }
   return html`
     <div class=${`sheet-backdrop${closing ? ' closing' : ''}`} onClick=${(e) => e.target === e.currentTarget && close()}>
-      <section class="sheet" role="dialog" aria-modal="true" aria-label=${title} tabindex="-1" ref=${panel} onKeyDown=${onKey}>
+      <section class=${`sheet ${kind}`} role="dialog" aria-modal="true" aria-label=${title} tabindex="-1" ref=${panel} onKeyDown=${onKey}>
         <div class="sheet-top" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
           ${!fixed && html`<div class="sheet-grabber" />`}
           <div class="sheet-head">
@@ -64,6 +64,14 @@ export function Sheet({ title, onClose, fixed = false, children }) {
       </section>
     </div>`
 }
+
+/** A number with a button on each side. */
+export const Stepper = ({ label, value, min, max, onChange }) => html`
+  <div class="stepper" role="group" aria-label=${label}>
+    <button type="button" class="icon-btn" aria-label="Fewer" disabled=${value <= min} onClick=${() => onChange(value - 1)}><${Icon} name="minus" size=${20} width=${2} /></button>
+    <b role="status">${value}</b>
+    <button type="button" class="icon-btn" aria-label="More" disabled=${value >= max} onClick=${() => onChange(value + 1)}><${Icon} name="plus" size=${20} width=${2} /></button>
+  </div>`
 
 /** Two to four choices in a pill. `value` may be null: then nothing is picked yet. */
 export function Segmented({ label, value, options, onChange }) {

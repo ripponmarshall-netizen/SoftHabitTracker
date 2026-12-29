@@ -14,16 +14,20 @@
 //   - Hard: a day that ends below its goal starts the streak again from zero.
 //     Collected flowers stay. Ticking that day late brings the streak back.
 //     A day with nothing on the list is never a miss, nor is today.
+//   - A habit can ask for more than one time a day. It counts as a tick once all are done.
+//   - A planned pause takes its days off the list, so none of them can be a miss.
 
 import { FLOWER_IDS } from './flowers.js'
 
 export const MIN_DAYS = 30
 export const MAX_DAYS = 75
 export const BLOOM_EVERY = 7
+export const MAX_TIMES = 12
+export const MAX_PAUSE = 30
 export const LEVELS = {
   soft: { name: 'Soft', share: 0.5, line: 'Half of your list makes a full day. Miss a day and your streak waits for you.' },
   medium: { name: 'Medium', share: 0.75, line: 'Three quarters of your list makes a full day. Miss a day and your streak waits for you.' },
-  hard: { name: 'Hard', share: 1, line: 'Your whole list, every day. Miss any of it and your streak and plant start again. Collected flowers stay.' },
+  hard: { name: 'Hard', share: 1, line: 'Your whole list, every day. Miss any of it and your streak and plant start again. Collected flowers and planned pauses are safe.' },
 }
 export const TIMES = [['morning', 'Morning'], ['any', 'Anytime'], ['evening', 'Evening']]
 export const COLOURS = ['coral', 'sage', 'blue', 'plum', 'butter']
@@ -56,14 +60,19 @@ export function daysText(days) {
  *   strictFrom  the first day a miss starts the streak again, or null when misses only wait
  *   told        the last miss the person has been told about
  *   next        a flower given back by undoing a tick, so the same one opens again
- * days: { done: [habit ids], goal, over }. `over` is set once the day has passed.
+ * habits: `times` is how often a day, 1 for a single tick.
+ * days: { done: [habit ids], goal, over, counts }. `over` is set once the day has passed.
+ *   counts  { habit id: how many so far }, only for habits with more than one time a day
+ * pauses: [{ from, to }], where `to` is the first day back.
  * got: every flower that opened, as { id, on, g, plant, seen }.
  */
 const newPlan = ({ days, level }, today, total0 = 0) => ({ start: today, days, level, grown0: 0, total0, left: days, missed0: '', strictFrom: level === 'hard' ? today : null, told: '', next: null })
 
+// Raised when an older app would lose something by reading this. See `take` in cloud.js.
+export const VERSION = 3
 const newId = () => Math.random().toString(36).slice(2, 12)
 export const start = ({ days, level, habits }, today) => ({
-  v: 2,
+  v: VERSION,
   id: newId(), // tells a plant from one started over from nothing
   plan: newPlan({ days, level }, today),
   habits: habits.map((h, i) => makeHabit(h, `h${i + 1}`, today)),
@@ -71,15 +80,23 @@ export const start = ({ days, level, habits }, today) => ({
   got: [],
   seen: 0,
   shelf: [],
+  pauses: [],
 })
-const makeHabit = (h, id, today) => ({ id, name: h.name.trim(), icon: h.icon, colour: h.colour, when: h.when, days: h.days, from: today, to: null })
+const asTimes = (v) => (Number.isInteger(v) ? Math.min(MAX_TIMES, Math.max(1, v)) : 1)
+const makeHabit = (h, id, today) => ({ id, name: h.name.trim(), icon: h.icon, colour: h.colour, when: h.when, days: h.days, times: asTimes(h.times), from: today, to: null })
 
-/** The habits on the list for one day. */
+/** The pause a day falls in, if any. */
+export const pauseOn = (s, iso) => s.pauses.find((p) => p.from <= iso && iso < p.to)
+
+/** The habits on the list for one day. A paused day has none. */
 export const habitsFor = (s, iso) => {
+  if (pauseOn(s, iso)) return []
   const wd = parseDay(iso).getDay()
   return s.habits.filter((h) => h.from <= iso && (!h.to || iso < h.to) && h.days.includes(wd))
 }
 export const doneOn = (s, iso) => s.days[iso]?.done || []
+/** How many times a habit was done that day, up to its `times`. */
+export const countOn = (s, iso, h) => (doneOn(s, iso).includes(h.id) ? h.times : Math.min(h.times - 1, s.days[iso]?.counts?.[h.id] || 0))
 const goalFor = (count, level) => (count ? Math.max(1, Math.ceil(count * LEVELS[level].share - 1e-9)) : 0)
 
 /** How many ticks make a full day. Once a day has a tick its goal can only get easier. */
@@ -101,7 +118,7 @@ export const lastMiss = (s) => {
   if (!from) return ''
   return Object.keys(s.days).reduce((last, iso) => {
     const d = s.days[iso]
-    return iso >= from && iso >= s.plan.start && d.over && d.goal > 0 && d.done.length < d.goal && iso > last ? iso : last
+    return iso >= from && iso >= s.plan.start && d.over && d.goal > 0 && d.done.length < d.goal && iso > last && !pauseOn(s, iso) ? iso : last
   }, '')
 }
 /** The streak now: { days: full days in it, g: how grown the plant is, 0 to 1, miss }. */
@@ -125,23 +142,59 @@ export function closeDays(s, today) {
   let changed = false
   for (let iso = s.plan.start; iso < today; iso = addDays(iso, 1)) {
     if (days[iso]?.over) continue
-    days[iso] = { done: doneOn(s, iso), goal: days[iso]?.goal || goalOn(s, iso), over: true }
+    days[iso] = { ...days[iso], done: doneOn(s, iso), goal: days[iso]?.goal || goalOn(s, iso), over: true }
     changed = true
   }
   return changed ? { ...s, days } : s
 }
 
-export function setTick(s, iso, id, on, today = isoDay(), random = Math.random) {
-  if (iso > today) return s
+/** Writes one day's ticks and counts, and lets flowers follow. */
+function putDay(s, iso, done, counts, today, random) {
   const was = s.days[iso] || { done: [], goal: 0 }
-  if (was.done.includes(id) === on) return s
-  const done = on ? [...was.done, id] : was.done.filter((x) => x !== id)
+  const some = Object.keys(counts).length > 0
   const days = { ...s.days }
-  if (was.over) days[iso] = { ...was, done, goal: was.goal || 1 }
-  else if (done.length) days[iso] = { done, goal: Math.max(1, goalOn(s, iso)) }
+  if (was.over) days[iso] = { done, goal: done.length ? was.goal || 1 : was.goal, over: true }
+  // The goal is only set by a finished habit, so a day that is just begun can still change freely.
+  else if (done.length || some) days[iso] = { done, goal: done.length ? Math.max(1, goalOn(s, iso)) : 0 }
   else delete days[iso]
+  if (some && days[iso]) days[iso].counts = counts
   return bloom({ ...s, days }, today, random)
 }
+
+/** Sets how many times a habit was done on a day. The last one is what ticks it. */
+export function setCount(s, iso, id, count, today = isoDay(), random = Math.random) {
+  const h = s.habits.find((x) => x.id === id)
+  if (iso > today || !h) return s
+  const n = Math.min(h.times, Math.max(0, count))
+  const was = doneOn(s, iso)
+  const on = n >= h.times
+  if (n === countOn(s, iso, h)) return s
+  const counts = { ...s.days[iso]?.counts }
+  if (n > 0 && h.times > 1) counts[id] = n
+  else delete counts[id]
+  return putDay(s, iso, on === was.includes(id) ? was : on ? [...was, id] : was.filter((x) => x !== id), counts, today, random)
+}
+/** All of a habit at once, or none of it. */
+export const setTick = (s, iso, id, on, today = isoDay(), random = Math.random) => setCount(s, iso, id, on ? MAX_TIMES : 0, today, random)
+
+// ---------------------------------------------------------------- pausing
+
+/** The pause that is on now or still to come. There is only ever one. */
+export const pauseAhead = (s, today) => s.pauses.find((p) => p.to > today) || null
+/** What is left of the pauses once the one now or ahead is taken off from today. */
+const pausesPast = (s, today) => s.pauses.filter((p) => p.from < today).map((p) => (p.to > today ? { from: p.from, to: today } : p))
+
+/** Plans a pause, or changes the one there is. Days already paused stay paused, and it can't reach back. */
+export function planPause(s, from, days, today) {
+  const first = from < today ? today : from
+  const to = addDays(first, Math.min(MAX_PAUSE, Math.max(1, days)))
+  const past = pausesPast(s, today)
+  const last = past[past.length - 1]
+  const joined = last && last.to === first ? [...past.slice(0, -1), { from: last.from, to }] : [...past, { from: first, to }]
+  return { ...s, pauses: joined }
+}
+/** Back early, or not going after all. Today is on the list again. */
+export const endPause = (s, today) => ({ ...s, pauses: pausesPast(s, today) })
 
 // ---------------------------------------------------------------- flowers
 
@@ -184,10 +237,12 @@ export const seeFlowers = (s) => (s.got.some((f) => !f.seen) ? { ...s, got: s.go
 
 // ---------------------------------------------------------------- changing things
 
-/** Today's goal follows a shorter list at once, so a day can be full without another tick. */
+/** Today follows a shorter list, or fewer times a day, at once. So a day can be full without another tick. */
 const ease = (s, today, random) => {
+  const reached = s.habits.find((h) => !doneOn(s, today).includes(h.id) && (s.days[today]?.counts?.[h.id] || 0) >= h.times)
+  if (reached) return ease(setTick(s, today, reached.id, true, today, random), today, random)
   const d = s.days[today]
-  if (!d || d.over) return s
+  if (!d || d.over || !d.done.length) return s
   const goal = goalOn(s, today)
   return goal === d.goal ? s : bloom({ ...s, days: { ...s.days, [today]: { ...d, goal } } }, today, random)
 }
@@ -195,7 +250,7 @@ export const addHabit = (s, h, today) => {
   const id = `h${1 + Math.max(0, ...s.habits.map((x) => Number(x.id.slice(1)) || 0))}`
   return { ...s, habits: [...s.habits, makeHabit(h, id, today)] }
 }
-export const editHabit = (s, id, change, today = isoDay(), random) => ease({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, ...change, name: (change.name ?? h.name).trim() } : h)) }, today, random)
+export const editHabit = (s, id, change, today = isoDay(), random) => ease({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, ...change, name: (change.name ?? h.name).trim(), times: asTimes(change.times ?? h.times) } : h)) }, today, random)
 /** Off the list from today. What it already gave the plant stays. */
 export const removeHabit = (s, id, today, random) => ease({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, to: today } : h)) }, today, random)
 
@@ -240,7 +295,7 @@ export function numbers(s, today) {
   const list = []
   for (let iso = s.plan.start; iso <= today; iso = addDays(iso, 1)) {
     const done = doneOn(s, iso)
-    list.push({ iso, asked: Math.max(habitsFor(s, iso).length, done.length), done: done.length, growth: dayGrowth(s, iso) })
+    list.push({ iso, asked: Math.max(habitsFor(s, iso).length, done.length), done: done.length, growth: dayGrowth(s, iso), paused: Boolean(pauseOn(s, iso)) })
   }
   const habits = s.habits.filter((h) => !h.to).map((h) => {
     const days = list.filter((d) => habitsFor(s, d.iso).includes(h) || doneOn(s, d.iso).includes(h.id))
@@ -270,7 +325,8 @@ export function fromBackup(raw, today) {
 /**
  * Checks what was saved and brings older versions up to date. Unknown fields are left out.
  * Version 1 had no flowers and no reset on hard. Its growth is kept, and a plant already on
- * hard only counts misses from the day it is first opened here.
+ * hard only counts misses from the day it is first opened here. Version 2 had no times a day
+ * and no pauses: every habit it saved is one tick, as it was.
  */
 export function clean(s, today = isoDay()) {
   try {
@@ -280,14 +336,15 @@ export function clean(s, today = isoDay()) {
       if (typeof h.id !== 'string' || typeof h.name !== 'string' || !isDay(h.from) || !Array.isArray(h.days)) throw 0
       return {
         id: h.id, name: h.name.slice(0, 60), icon: String(h.icon), colour: COLOURS.includes(h.colour) ? h.colour : 'coral',
-        when: TIMES.some(([k]) => k === h.when) ? h.when : 'any', days: h.days.filter((d) => d >= 0 && d <= 6), from: h.from, to: isDay(h.to) ? h.to : null,
+        when: TIMES.some(([k]) => k === h.when) ? h.when : 'any', days: h.days.filter((d) => d >= 0 && d <= 6), times: asTimes(h.times), from: h.from, to: isDay(h.to) ? h.to : null,
       }
     })
     const days = {}
     for (const [iso, d] of Object.entries(s.days)) {
       if (!isDay(iso) || !Array.isArray(d.done) || !num(d.goal)) continue
       const done = [...new Set(d.done.filter((x) => typeof x === 'string'))]
-      days[iso] = { done, goal: Math.max(done.length ? 1 : 0, d.goal), ...(d.over && { over: true }) }
+      const counts = Object.fromEntries(Object.entries(d.counts || {}).filter(([, n]) => Number.isInteger(n) && n > 0).map(([id, n]) => [id, Math.min(MAX_TIMES, n)]))
+      days[iso] = { done, goal: Math.max(done.length ? 1 : 0, d.goal), ...(d.over && { over: true }), ...(Object.keys(counts).length && { counts }) }
     }
     const known = (f) => FLOWER_IDS.includes(f?.id) && num(f.g)
     const plan = {
@@ -298,7 +355,8 @@ export function clean(s, today = isoDay()) {
     const got = (Array.isArray(s.got) ? s.got : []).filter((f) => known(f) && isDay(f.on)).map((f) => ({ id: f.id, on: f.on, g: f.g, plant: text(f.plant, 24), seen: Boolean(f.seen) }))
     const shelf = (Array.isArray(s.shelf) ? s.shelf : []).filter((x) => isDay(x?.from) && isDay(x?.to) && num(x.days))
       .map((x) => ({ from: x.from, to: x.to, days: x.days, level: LEVELS[x.level] ? x.level : 'soft', flowers: (Array.isArray(x.flowers) ? x.flowers : []).filter(known).map(({ id, g }) => ({ id, g })) }))
-    return { v: 2, id: text(s.id, 24), plan, habits, days, got, seen: num(s.seen) ? s.seen : 0, shelf }
+    const pauses = (Array.isArray(s.pauses) ? s.pauses : []).filter((p) => isDay(p?.from) && isDay(p.to) && p.from < p.to).map(({ from, to }) => ({ from, to }))
+    return { v: VERSION, id: text(s.id, 24), plan, habits, days, got, seen: num(s.seen) ? s.seen : 0, shelf, pauses }
   } catch { return null }
 }
 

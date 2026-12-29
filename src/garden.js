@@ -150,13 +150,13 @@ function Numbers({ state, today }) {
     </div>
 
     <h3>Every day so far</h3>
-    <p class="note" role="status">${cell.iso === today ? 'Today' : shortDay(cell.iso)}: ${cell.done ? `${cell.done} of ${cell.asked} done` : cell.asked ? (cell.iso === today ? 'nothing yet' : 'the plant rested') : 'nothing on the list'}</p>
+    <p class="note" role="status">${cell.iso === today ? 'Today' : shortDay(cell.iso)}: ${cell.done ? `${cell.done} of ${cell.asked} done` : cell.paused ? 'paused' : cell.asked ? (cell.iso === today ? 'nothing yet' : 'the plant rested') : 'nothing on the list'}</p>
     <div class="card cells">
       ${[1, 2, 3, 4, 5, 6, 0].map((d) => html`<span class="cell-head" key=${`h${d}`}>${DAY_NAMES[d][0]}</span>`)}
       ${lead > 0 && html`<span style=${{ gridColumn: `span ${lead}` }} />`}
       ${n.list.map((d) => html`
-        <button type="button" key=${d.iso} class=${`cell${d.growth > 0.5 ? ' deep' : ''}`} aria-pressed=${d.iso === cell.iso} style=${{ '--p': `${d.growth ? 18 + d.growth * 82 : 0}%` }}
-          aria-label=${`${shortDay(d.iso)}: ${d.done} of ${d.asked} done`} onClick=${() => setPicked(d.iso)}>${S.parseDay(d.iso).getDate()}</button>`)}
+        <button type="button" key=${d.iso} class=${`cell${d.growth > 0.5 ? ' deep' : ''}${d.paused && !d.done ? ' rest' : ''}`} aria-pressed=${d.iso === cell.iso} style=${{ '--p': `${d.growth ? 18 + d.growth * 82 : 0}%` }}
+          aria-label=${`${shortDay(d.iso)}: ${d.paused && !d.done ? 'paused' : `${d.done} of ${d.asked} done`}`} onClick=${() => setPicked(d.iso)}>${S.parseDay(d.iso).getDate()}</button>`)}
     </div>
 
     <h3>Each habit</h3>

@@ -4,6 +4,7 @@ import * as S from '../src/store.js'
 import { FLOWERS, FLOWER_IDS } from '../src/flowers.js'
 import { markup, parts, stageAt, STAGES } from '../src/plant.js'
 import { pour, TIMES } from '../src/pour.js'
+import { change, heightAt, motion, resting } from '../src/water.js'
 
 const D0 = '2026-12-28' // a Monday
 const at = (i) => S.addDays(D0, i)
@@ -298,6 +299,26 @@ test('watering draws the same shapes from start to end', () => {
   }
 })
 
+test('the water rises to its new level, and quick taps join one pour', () => {
+  const near2 = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} is not ${b}`)
+  let s = change(resting(0), 0.25, 1000, true)
+  assert.equal(motion(1100, s, 0).level, 0, 'it waits for the pour to land')
+  s = change(s, 0.5, 1300, true)
+  s = change(s, 0.75, 1600, true)
+  assert.equal(s.pour.start, 1000)
+  let last = s.from
+  for (let ms = 1600; ms < 9000; ms += 16) {
+    const at = motion(ms, s, ms / 1000)
+    assert.ok(Object.values(at).flat().every(Number.isFinite))
+    assert.ok(Math.abs(at.level - last) < 0.05, 'no jumps')
+    last = at.level
+  }
+  near2(motion(9000, s, 9).level, 0.75)
+  assert.deepEqual(motion(1600 + 760 + 380, s, 9).stream, [0, 0], 'it stops soon after the last tap')
+  assert.equal(change(s, 0.5, 9000).pour, null, 'an undo pours nothing')
+  assert.ok(heightAt(0) > 0 && heightAt(1) < 1)
+})
+
 test('switching to hard after ticking today does not turn today into a miss, but tomorrow counts', () => {
   const day = '2026-06-01'
   const next = S.addDays(day, 1)
@@ -310,4 +331,114 @@ test('switching to hard after ticking today does not turn today into a miss, but
   assert.equal(S.goalOn(s, next), 4)
   s = S.closeDays(S.setTick(s, next, 'h1', true, next), S.addDays(next, 1))
   assert.equal(S.wholeDays(s), 0)
+})
+
+// ---------------------------------------------------------------- times a day
+
+const water = (times, more = {}) => ({ ...habit('Drink water'), icon: 'drop', times, ...more })
+const drink = (s, i, n, day = i) => S.setCount(S.closeDays(s, at(i)), at(day), 'h1', n, at(i), pick)
+
+test('a habit with times a day ticks on its last one, and not before', () => {
+  let s = S.start({ days: 30, level: 'hard', habits: [water(4)] }, D0)
+  for (let n = 1; n <= 3; n++) {
+    s = drink(s, 0, n)
+    assert.equal(S.countOn(s, D0, s.habits[0]), n)
+    assert.equal(S.grownDays(s), 0)
+  }
+  s = drink(s, 0, 4)
+  assert.equal(S.countOn(s, D0, s.habits[0]), 4)
+  assert.equal(S.wholeDays(s), 1)
+  s = drink(s, 0, 9)
+  assert.equal(S.countOn(s, D0, s.habits[0]), 4)
+  s = drink(s, 0, 3)
+  assert.equal(S.wholeDays(s), 0)
+  assert.equal(S.countOn(s, D0, s.habits[0]), 3)
+  assert.deepEqual(drink(s, 0, 0).days, {})
+})
+
+test('hard: a count that falls short is a miss, and finishing it late brings the streak back', () => {
+  let s = S.start({ days: 30, level: 'hard', habits: [water(4)] }, D0)
+  s = drink(drink(s, 0, 4), 1, 3)
+  s = S.closeDays(s, at(2))
+  assert.equal(S.wholeDays(s), 0)
+  assert.equal(S.countOn(s, at(1), s.habits[0]), 3, 'what was counted is still there')
+  assert.equal(S.wholeDays(drink(s, 2, 4, 1)), 2)
+})
+
+test('changing the times a day moves today with it and leaves past days alone', () => {
+  let s = S.start({ days: 30, level: 'soft', habits: [water(4), habit('b')] }, D0)
+  s = drink(drink(s, 0, 4), 1, 2)
+  const more = S.editHabit(s, 'h1', { times: 8 }, at(1))
+  assert.equal(S.wholeDays(more), 1)
+  assert.equal(S.countOn(more, at(1), more.habits[0]), 2)
+  const fewer = S.editHabit(s, 'h1', { times: 2 }, at(1))
+  assert.equal(S.wholeDays(fewer), 2)
+  assert.equal(S.editHabit(s, 'h1', { times: 99 }, at(1)).habits[0].times, S.MAX_TIMES)
+})
+
+test('a day that is only half counted does not fix its goal', () => {
+  let s = S.start({ days: 30, level: 'hard', habits: [water(4), habit('b')] }, D0)
+  s = S.addHabit(drink(s, 0, 2), habit('c'), D0)
+  s = S.closeDays(S.setTick(drink(s, 0, 4), D0, 'h2', true, D0), at(1))
+  assert.equal(s.days[D0].goal, 3)
+  assert.equal(S.lastMiss(s), D0)
+})
+
+// ---------------------------------------------------------------- pausing
+
+test('hard: a planned pause keeps the streak, the plant and its flowers', () => {
+  let s = run(fresh(30, 'hard'), 0, 8, 4)
+  s = S.planPause(s, at(9), 3, at(8))
+  s = on(s, 8, 4)
+  s = on(s, 12, 0) // back after three days away
+  assert.equal(S.wholeDays(s), 9)
+  assert.equal(S.onPlant(s).length, 1)
+  assert.equal(S.lostStreak(s), false)
+  assert.equal(S.goalOn(s, at(10)), 0)
+  assert.equal(S.habitsFor(s, at(11)).length, 0)
+  assert.equal(S.habitsFor(s, at(12)).length, 4, 'the day back is on the list')
+  s = on(s, 13, 0)
+  assert.equal(S.wholeDays(s), 0, 'and it counts')
+})
+
+test('hard: pausing a day that was already begun does not make it a miss', () => {
+  let s = on(run(fresh(30, 'hard'), 0, 3, 4), 3, 2)
+  s = on(S.planPause(s, at(3), 2, at(3)), 5, 0)
+  near(S.grownDays(s), 3.5)
+})
+
+test('coming back early puts today on the list, and the days away stay safe', () => {
+  let s = S.planPause(run(fresh(30, 'hard'), 0, 3, 4), at(3), 10, at(3))
+  s = S.endPause(S.closeDays(s, at(5)), at(5))
+  assert.deepEqual(s.pauses, [{ from: at(3), to: at(5) }])
+  assert.equal(S.habitsFor(s, at(5)).length, 4)
+  assert.equal(S.wholeDays(on(s, 5, 4)), 4)
+  assert.equal(S.wholeDays(on(s, 6, 0)), 0)
+  assert.deepEqual(S.endPause(S.planPause(fresh(), at(4), 2, D0), D0).pauses, [])
+})
+
+test('a pause cannot reach back over a miss, and changing one never leaves a gap', () => {
+  let s = on(run(fresh(30, 'hard'), 0, 3, 4), 4, 0) // day 3 was missed
+  s = S.planPause(s, at(2), 3, at(4))
+  assert.deepEqual(s.pauses, [{ from: at(4), to: at(7) }])
+  assert.equal(S.wholeDays(s), 0)
+  s = S.planPause(s, at(5), 4, at(5)) // longer, from the second day of it
+  assert.deepEqual(s.pauses, [{ from: at(4), to: at(9) }])
+  assert.equal(S.planPause(s, at(5), 999, at(5)).pauses[0].to, at(5 + S.MAX_PAUSE))
+})
+
+test('a paused day counts against no habit', () => {
+  const s = S.closeDays(S.planPause(run(fresh(30, 'soft', 1), 0, 2, 1), at(2), 2, at(2)), at(4))
+  const n = S.numbers(s, at(4))
+  assert.deepEqual([n.habits[0].done, n.habits[0].of], [2, 2])
+  assert.deepEqual(n.list.map((d) => d.paused), [false, false, true, true, false])
+})
+
+test('counts and pauses come back from a backup, and version two is read as it was', () => {
+  let s = S.start({ days: 45, level: 'hard', habits: [water(6), habit('b')] }, D0)
+  s = S.planPause(drink(s, 0, 4), at(2), 3, D0)
+  assert.deepEqual(S.fromBackup(S.toBackup(s), D0), s)
+  const two = run(fresh(45, 'hard'), 0, 9, 4)
+  const saved = JSON.parse(JSON.stringify({ ...two, v: 2, pauses: undefined, habits: two.habits.map(({ times, ...h }) => h) }))
+  assert.deepEqual(S.clean(saved, at(8)), two)
 })

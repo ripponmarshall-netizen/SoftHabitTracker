@@ -1,21 +1,22 @@
 import { html, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
 import { HABIT_ICONS, Icon } from './icons.js'
+import { isWater } from './drink.js'
 import { Scene } from './scene.js'
-import { Segmented } from './ui.js'
+import { Segmented, Stepper } from './ui.js'
 
 const IDEAS = [
   ['Make the bed', 'bed', 'blue', 'morning'],
   ['Go outside', 'walk', 'sage', 'morning'],
   ['Stretch', 'heart', 'coral', 'morning'],
   ['Read 10 pages', 'book', 'plum', 'any'],
-  ['Drink water', 'drop', 'blue', 'any'],
+  ['Drink water', 'drop', 'blue', 'any', 6],
   ['Call someone', 'chat', 'butter', 'any'],
   ['Tidy for 10 minutes', 'home', 'coral', 'evening'],
   ['Phone away early', 'phone', 'sage', 'evening'],
   ['Write a few lines', 'pen', 'butter', 'evening'],
   ['Asleep on time', 'moon', 'plum', 'evening'],
-].map(([name, icon, colour, when]) => ({ name, icon, colour, when, days: S.EVERY_DAY }))
+].map(([name, icon, colour, when, times = 1]) => ({ name, icon, colour, when, times, days: S.EVERY_DAY }))
 
 export const Length = ({ value, min = S.MIN_DAYS, onChange }) => html`
   <div class="length">
@@ -34,9 +35,9 @@ export const Levels = ({ value, onChange }) => html`
       </button>`)}
   </div>`
 
-export const blank = () => ({ name: '', icon: 'leaf', colour: 'sage', when: 'any', days: S.EVERY_DAY })
+export const blank = () => ({ name: '', icon: 'leaf', colour: 'sage', when: 'any', times: 1, days: S.EVERY_DAY })
 
-/** Name, picture, colour, time and days for one habit. */
+/** Name, picture, colour, how often, time and days for one habit. */
 export function HabitForm({ habit, action, onSave, onRemove }) {
   const [h, set] = useState(habit)
   const put = (change) => set({ ...h, ...change })
@@ -55,6 +56,7 @@ export function HabitForm({ habit, action, onSave, onRemove }) {
           ${S.COLOURS.map((c) => html`<button type="button" key=${c} role="radio" aria-checked=${c === h.colour} aria-label=${c} style=${{ '--c': `var(--${c})` }} onClick=${() => put({ colour: c })} />`)}
         </div>
       </div>
+      <div class="field row"><span>${isWater({ ...h, times: 2 }) ? 'Glasses a day' : 'Times a day'}</span><${Stepper} label="Times a day" value=${h.times} min=${1} max=${S.MAX_TIMES} onChange=${(times) => put({ times })} /></div>
       <div class="field"><span>When</span><${Segmented} label="When" value=${h.when} options=${S.TIMES} onChange=${(when) => put({ when })} /></div>
       <div class="field"><span>Days</span>
         <div class="weekdays">
@@ -83,6 +85,7 @@ export function Setup({ onDone, onRestore, onAccount }) {
     if (name && !has(name)) setPicked([...picked, { ...blank(), name, colour: S.COLOURS[picked.length % S.COLOURS.length] }])
     setOwn('')
   }
+  const water = picked.find((h) => isWater(h))
   const next = () => { setStep(step + 1); window.scrollTo?.(0, 0) }
   return html`
     <main class="setup" key=${step}>
@@ -115,6 +118,7 @@ export function Setup({ onDone, onRestore, onAccount }) {
           ${[...IDEAS, ...picked.filter((p) => !IDEAS.some((i) => i.name === p.name))].map((h) => html`
             <button type="button" key=${h.name} aria-pressed=${has(h.name)} style=${{ '--c': `var(--${h.colour})` }} onClick=${() => toggle(h)}><${Icon} name=${h.icon} size=${20} />${h.name}</button>`)}
         </div>
+        ${water && html`<div class="card glasses"><span>Glasses of water a day</span><${Stepper} label="Glasses of water a day" value=${water.times} min=${1} max=${S.MAX_TIMES} onChange=${(times) => setPicked(picked.map((h) => (h === water ? { ...h, times } : h)))} /></div>`}
         <form class="own" onSubmit=${addOwn}>
           <input type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Add your own" aria-label="Add your own" value=${own} onInput=${(e) => setOwn(e.currentTarget.value)} />
           <button type="submit" class="round solid" aria-label="Add" disabled=${!own.trim()}><${Icon} name="plus" width=${2} /></button>

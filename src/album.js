@@ -88,7 +88,10 @@ export function Reveal({ flowers, total, onDone }) {
       onKeyDown=${(e) => { if (e.key === 'Tab') e.preventDefault(); if (e.key === 'Escape') next() }}>
       <div class="reveal-in" key=${at}>
         <p class="reveal-top">A flower opened on your plant</p>
-        <div class="reveal-art"><${Flower} id=${f.id} opening /></div>
+        <div class="reveal-art">
+          <span class="pollen" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => html`<i key=${i} style=${{ '--a': `${i * 36 + (i % 3) * 9}deg`, '--far': `${132 + (i % 4) * 14}px` }} />`)}</span>
+          <span class="reveal-turn"><${Flower} id=${f.id} opening /></span>
+        </div>
         <h2 class="hand">${f.name}</h2>
         <p class="lead">${f.line}</p>
       </div>

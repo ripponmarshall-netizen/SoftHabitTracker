@@ -69,6 +69,26 @@ test('keeping one of two plants keeps the flowers of both', () => {
   assert.ok(S.clean(kept, at(7)))
 })
 
+test('glasses counted on two phones keep the higher count, and never count one twice', () => {
+  const base = S.setCount(S.start({ days: 30, level: 'hard', habits: [{ ...habit('Drink water'), times: 6 }] }, D0), D0, 'h1', 2, D0)
+  const drink = (s, n) => S.setCount(s, D0, 'h1', n, D0)
+  const count = (s) => S.countOn(s, D0, s.habits[0])
+  assert.equal(count(merge(drink(base, 4), drink(base, 3), base)), 4)
+  assert.equal(count(merge(drink(base, 1), base, base)), 1, 'one taken off stays off')
+  const full = merge(drink(base, 6), drink(base, 4), base)
+  assert.equal(count(full), 6)
+  assert.equal(S.wholeDays(full), 1)
+})
+
+test('a pause planned on one phone reaches the other, and the longer of two changes stays', () => {
+  const base = plant(3, 'hard')
+  const paused = S.planPause(base, at(4), 3, at(3))
+  const ticked = S.setTick(base, at(3), 'h1', true, at(3))
+  assert.deepEqual(merge(ticked, paused, base).pauses, paused.pauses)
+  assert.deepEqual(merge(S.planPause(paused, at(4), 1, at(3)), S.planPause(paused, at(4), 6, at(3)), paused).pauses, [{ from: at(4), to: at(10) }])
+  assert.deepEqual(merge(S.endPause(paused, at(3)), S.setTick(paused, at(3), 'h1', true, at(3)), paused).pauses, [])
+})
+
 // ---------------------------------------------------------------- phones and an account, with a stand-in for Neon
 
 const server = { users: {}, rows: {}, down: false }
@@ -220,6 +240,59 @@ test('clearing everything lets the next plant replace the one in the account', a
   a.state = plant(0)
   await a.do((c) => c.sync())
   assert.ok(same(row('a@x.test').state, a.state))
+})
+
+test('two phones that were both cleared and started again ask which plant to keep', async () => {
+  reset()
+  const a = await phone(plant(8))
+  await a.do((c) => c.signUp('a@x.test', 'long enough'))
+  const b = await phone(null)
+  await b.do((c) => c.signIn('a@x.test', 'long enough'))
+  for (const p of [a, b]) { await p.do((c) => c.cleared()); p.state = plant(p === a ? 2 : 4) }
+  const [first, second] = [a.state, b.state]
+  await a.do((c) => c.sync())
+  await b.do((c) => c.sync())
+  assert.ok(same(row('a@x.test').state, first), 'the first one is not replaced without asking')
+  assert.ok(same(b.state, second))
+  await b.do((c) => c.choose('phone'))
+  assert.equal(row('a@x.test').state.id, second.id)
+  await a.do((c) => c.sync(true))
+  assert.ok(same(a.state, b.state))
+})
+
+test('a phone that was only cleared gets the plant that another phone started since', async () => {
+  reset()
+  const a = await phone(plant(8))
+  await a.do((c) => c.signUp('a@x.test', 'long enough'))
+  const b = await phone(null)
+  await b.do((c) => c.signIn('a@x.test', 'long enough'))
+  for (const p of [a, b]) { await p.do((c) => c.cleared()); p.state = null }
+  a.state = plant(2)
+  await a.do((c) => c.sync())
+  await b.do((c) => c.sync(true))
+  assert.ok(same(b.state, a.state))
+  b.state = S.setTick(b.state, at(2), 'h1', true, at(2))
+  await b.do((c) => c.sync())
+  await a.do((c) => c.sync(true))
+  assert.ok(same(a.state, b.state))
+})
+
+test('an account saved by the version before counts and pauses joins up with this one', async () => {
+  reset()
+  const a = await phone(plant(3))
+  await a.do((c) => c.signUp('a@x.test', 'long enough'))
+  const old = (s) => JSON.parse(JSON.stringify({ ...s, v: 2, pauses: undefined, habits: s.habits.map(({ times, ...h }) => h) }))
+  const kept = JSON.parse(a.storage['softhabits:account'])
+  a.storage['softhabits:account'] = JSON.stringify({ ...kept, base: old(kept.base) })
+  row('a@x.test').rev += 1
+  row('a@x.test').state = old(S.setTick(row('a@x.test').state, at(3), 'h2', true, at(3)))
+  // the other phone, still on the older app, changed a name too
+  row('a@x.test').state.habits[0].name = 'Renamed'
+  const again = await phone(S.setTick(a.state, at(3), 'h1', true, at(3)), { storage: a.storage })
+  await again.do((c) => c.signIn('a@x.test', 'long enough'))
+  assert.deepEqual([...again.state.days[at(3)].done].sort(), ['h1', 'h2'])
+  assert.equal(again.state.habits[0].name, 'Renamed')
+  assert.equal(row('a@x.test').state.v, S.VERSION)
 })
 
 test('a browser that drops the sign-in says so and keeps the plant', async () => {
