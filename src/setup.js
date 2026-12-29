@@ -69,7 +69,7 @@ export function HabitForm({ habit, action, onSave, onRemove }) {
 }
 
 /** Three short questions, then a seedling. */
-export function Setup({ onDone, onRestore }) {
+export function Setup({ onDone, onRestore, onAccount }) {
   const [step, setStep] = useState(0)
   const [days, setDays] = useState(30)
   const [level, setLevel] = useState('soft')
@@ -98,7 +98,10 @@ export function Setup({ onDone, onRestore }) {
         <p class="note">That’s ${Math.floor(days / S.BLOOM_EVERY)} flowers, out of 30 to collect.</p>
         <div class="setup-foot">
           <button type="button" class="btn" onClick=${next}>Next</button>
-          <button type="button" class="btn quiet" onClick=${onRestore}>I have a backup</button>
+          <div class="pair">
+            ${onAccount && html`<button type="button" class="btn quiet" onClick=${onAccount}>I have an account</button>`}
+            <button type="button" class="btn quiet" onClick=${onRestore}>I have a backup</button>
+          </div>
         </div>`}
       ${step === 1 && html`
         <h1>How do you want to track?</h1>

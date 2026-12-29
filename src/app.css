@@ -36,7 +36,8 @@ small, .note { font-size: 15px; line-height: 20px; color: var(--text-2); }
 .notice { margin-top: 20px; padding: 20px; animation: rise 0.6s var(--spring) backwards; }
 .notice p { margin-top: 6px; color: var(--text-2); }
 .notice .pair { margin-top: 14px; }
-.notice .btn { background: var(--fill); }
+.notice .btn { min-height: 50px; padding-block: 12px; }
+.notice .btn.quiet { background: var(--fill); }
 
 .hero { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 44%; margin: 20px 0 22px; border-radius: 30px; background: linear-gradient(160deg, var(--sky), var(--sky-low)); box-shadow: var(--shadow); overflow: hidden; transition: transform 0.5s var(--spring); }
 .hero:active { transform: scale(0.98); }
@@ -218,10 +219,10 @@ h3 + .note, .note + .card { margin-inline: 4px; }
 .own .round { width: 54px; height: 54px; }
 .own { margin-bottom: 0; }
 
-input[type='text'], textarea { width: 100%; min-height: 54px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); font-size: 17px; -webkit-appearance: none; appearance: none; }
+input:is([type='text'], [type='email'], [type='password']), textarea { width: 100%; min-height: 54px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); font-size: 17px; -webkit-appearance: none; appearance: none; }
 textarea { display: block; resize: none; font-size: 16px; }
 ::placeholder { color: var(--text-2); opacity: 1; }
-input[type='text']:focus, textarea:focus { outline: 2px solid var(--text); outline-offset: -1px; }
+input:is([type='text'], [type='email'], [type='password']):focus, textarea:focus { outline: 2px solid var(--text); outline-offset: -1px; }
 .btn { display: block; width: 100%; min-height: 56px; padding: 14px 24px; border-radius: 28px; background: var(--ink); color: var(--on-ink); font-size: 17px; line-height: 24px; font-weight: 650; text-align: center; transition: transform 0.4s var(--spring); }
 .btn:active:not(:disabled) { transform: scale(0.975); }
 .btn:disabled { background: var(--fill); color: var(--text-2); }
@@ -236,6 +237,19 @@ input[type='text']:focus, textarea:focus { outline: 2px solid var(--text); outli
 .field.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .field.row > span { margin: 0; }
 .wrong { margin: -12px 0 18px; font-weight: 600; }
+.saved { display: flex; align-items: center; gap: 12px; padding: 16px 18px; }
+.saved > span:first-child { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--leaf); color: #2e2a26; }
+.saved.off > span:first-child { background: var(--fill); color: var(--text-2); }
+.saved b { display: block; overflow-wrap: anywhere; font-size: 17px; line-height: 22px; }
+.field > .saved + .btn { margin-top: 10px; }
+.field > .note + .btn { margin-top: 12px; }
+.form .switch { display: block; width: 100%; margin-top: 6px; text-align: center; }
+.form > .note { text-align: center; text-wrap: balance; }
+.picks { display: grid; gap: 12px; }
+.picks button { display: flex; align-items: center; gap: 16px; padding: 14px 18px 14px 14px; text-align: left; transition: transform 0.5s var(--spring); }
+.picks button:active { transform: scale(0.98); }
+.picks .scene { flex: none; width: 92px; height: 116px; border-radius: 18px; background: linear-gradient(160deg, var(--sky), var(--sky-low)); }
+.picks b { display: block; font-size: 19px; line-height: 25px; }
 .danger { display: block; margin: 0 auto; }
 .swatches { display: flex; gap: 6px; }
 .swatches button { width: 44px; height: 44px; display: grid; place-items: center; }
@@ -282,7 +296,7 @@ input[type='text']:focus, textarea:focus { outline: 2px solid var(--text); outli
 .sheet-top { position: sticky; top: 0; z-index: 3; margin: 0 -22px 12px; padding: 9px 22px 8px; background: var(--sheet); touch-action: none; }
 .sheet-grabber { width: 40px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--fill); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.sheet-head h2 { font-size: 27px; line-height: 32px; }
+.sheet-head h2 { flex: 1; font-size: 27px; line-height: 32px; }
 .icon-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--fill); }
 .sheet .lead { margin: 0 0 22px; }
 

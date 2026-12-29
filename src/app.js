@@ -1,7 +1,9 @@
 import { html, render, useEffect, useRef, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
 import { Icon } from './icons.js'
+import { AccountForm, AccountRow, Choice } from './account.js'
 import { Reveal } from './album.js'
+import * as Cloud from './cloud.js'
 import { Garden } from './garden.js'
 import { Colours, reduced } from './scene.js'
 import { blank, HabitForm, Length, Levels, Setup } from './setup.js'
@@ -13,6 +15,7 @@ import { Welcome } from './welcome.js'
 
 const KEY = 'softhabits:state'
 const THEME = 'softhabits:theme'
+const ASKED = 'softhabits:asked'
 const read = (k) => { try { return localStorage.getItem(k) } catch { return null } }
 const write = (k, v) => { try { localStorage.setItem(k, v); return true } catch { return false } }
 const wipe = (k) => { try { localStorage.removeItem(k) } catch { /* nothing to clear */ } }
@@ -96,7 +99,7 @@ function Restore({ replaces, onRestore }) {
     </div>`
 }
 
-function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, onCopied, onTour }) {
+function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, onCopied, onTour, onAccount, onSignOut }) {
   const [sure, setSure] = useState(false)
   const full = S.growth(state) >= 1
   return html`
@@ -104,13 +107,14 @@ function Settings({ state, today, theme, onPlan, onTheme, onRestore, onClear, on
       ${!full && html`<div class="field"><span>Length</span><${Length} value=${state.plan.days} min=${Math.min(S.minDays(state), state.plan.days)} onChange=${(days) => onPlan(S.setDays(state, days))} /></div>`}
       <div class="field"><span>Tracking</span><${Levels} value=${state.plan.level} onChange=${(level) => onPlan(S.setLevel(state, level, today))} /></div>
       <div class="field"><span>Look</span><${Segmented} label="Look" value=${theme} options=${[['auto', 'Phone'], ['light', 'Light'], ['dark', 'Dark']]} onChange=${onTheme} /></div>
-      <div class="field"><span>Backup</span>
-        <p class="note">Everything is kept only on this phone. Clearing Safari’s data removes it, so keep a copy.</p>
+      <${AccountRow} onOpen=${onAccount} onSignOut=${onSignOut} />
+      <div class="field"><span>Backup copy</span>
+        <p class="note">A copy you keep yourself, to bring back here or on another phone.</p>
         <${Backup} state=${state} onCopied=${onCopied} />
         <button type="button" class="btn quiet" onClick=${onRestore}>Bring back a backup</button>
       </div>
       <button type="button" class="btn quiet tour" onClick=${onTour}>See how it works again</button>
-      <button type="button" class="link danger" onClick=${() => (sure ? onClear() : setSure(true))}>${sure ? 'Tap again to clear everything' : 'Clear everything and start over'}</button>
+      <button type="button" class="link danger" onClick=${() => (sure ? onClear() : setSure(true))}>${sure ? 'Tap again. Flowers go too' : 'Clear everything and start over'}</button>
     </div>`
 }
 
@@ -136,7 +140,10 @@ function shift(change) {
 }
 
 function App() {
-  const [state, setState] = useState(load)
+  const [state, show] = useState(load)
+  const live = useRef(state) // always the newest, so saving to the account never works from an old copy
+  const setState = (v) => { live.current = typeof v === 'function' ? v(live.current) : v; show(live.current) }
+  const cloud = Cloud.useCloud()
   const [today, setToday] = useState(S.isoDay)
   const [day, setDay] = useState(today)
   const [tab, setTab] = useState(() => (location.hash === '#plant' ? 'plant' : 'today'))
@@ -155,6 +162,18 @@ function App() {
     if (!ok && saves.current) setToast({ key: Date.now(), text: 'This phone won’t let the app save. Keep a backup.' })
     saves.current = ok
   }, [state])
+  useEffect(() => { Cloud.changed() }, [state])
+  useEffect(() => Cloud.connect({
+    get: () => live.current,
+    // Written at once: what is on the phone and whose account it belongs to must never part.
+    put: (fn) => {
+      const got = fn(live.current)
+      const next = got && got !== live.current ? ready(got, S.isoDay()) : got
+      if (next) write(KEY, JSON.stringify(next))
+      else wipe(KEY)
+      setState(next)
+    },
+  }), [])
   useEffect(() => { applyTheme(theme) }, [theme])
   // A new day begins, or the other tab changed something, while this one was away.
   useEffect(() => {
@@ -167,7 +186,7 @@ function App() {
       setDay(now)
       setState((s) => s && ready(s, now))
     }
-    const other = (e) => { if (e.key === KEY && e.newValue) setState(load()) }
+    const other = (e) => { if (e.key === KEY && e.newValue && e.newValue !== JSON.stringify(live.current)) setState(load()) }
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('storage', other)
     const t = setInterval(wake, 60000)
@@ -179,6 +198,9 @@ function App() {
     return () => clearTimeout(t)
   }, [toast?.key])
 
+  // Asked once, after the first full day, when there is something worth keeping.
+  const [asked, setAsked] = useState(() => Boolean(read(ASKED)))
+  const ask = !Cloud.available() || cloud.user || !state ? null : cloud.ended ? 'again' : !asked && S.grownDays(state) >= 1 ? 'first' : null
   const say = (text, undo) => setToast({ key: Date.now() + Math.random(), text, undo })
   const close = () => setSheet(null)
   const go = (to) => shift(() => { setTab(to); setPour(null); setToast(null); setDay(today); window.scrollTo?.(0, 0) })
@@ -219,7 +241,9 @@ function App() {
     settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState}
       onTheme=${(t) => { setTheme(t); if (t === 'auto') wipe(THEME); else write(THEME, t) }} onCopied=${() => say('Backup copied')}
       onTour=${() => { close(); setTour(true) }}
-      onRestore=${() => setSheet({ name: 'restore' })} onClear=${() => { wipe(KEY); setState(null); setTab('today'); close() }} /><//>`,
+      onRestore=${() => setSheet({ name: 'restore' })} onClear=${() => { Cloud.cleared(); wipe(KEY); setState(null); setTab('today'); close() }}
+      onAccount=${() => setSheet({ name: 'account' })} onSignOut=${() => { setTab('today'); setTour(true); close() }} /><//>`,
+    account: () => html`<${Sheet} key="account" title=${cloud.ended ? 'Sign in again' : 'Your account'} onClose=${close}>${(shut) => html`<${AccountForm} hasPlant=${Boolean(state)} onDone=${() => { setTour(false); setTab('today'); shut() }} />`}<//>`,
     next: () => html`<${Sheet} key="next" title="Your next plant" onClose=${close}><${NextPlant} state=${state} onStart=${(p) => { setState(S.nextPlant(state, p, today)); close(); go('today') }} /><//>`,
   }
 
@@ -227,10 +251,11 @@ function App() {
     <${Colours} />
     ${tour && html`<${Welcome} today=${today} again=${Boolean(state)} onDone=${() => setTour(false)} />`}
     ${!state
-      ? !tour && html`<${Setup} onRestore=${() => setSheet({ name: 'restore' })} onDone=${(p) => { setState(S.start(p, today)); go('plant') }} />`
+      ? !tour && html`<${Setup} onRestore=${() => setSheet({ name: 'restore' })} onAccount=${Cloud.available() && !cloud.user && (() => setSheet({ name: 'account' }))} onDone=${(p) => { setState(S.start(p, today)); go('plant') }} />`
       : tab === 'today'
         ? html`<${Today} state=${state} today=${today} day=${day} pour=${pour} onDay=${(d) => { setDay(d < state.plan.start ? state.plan.start : d > today ? today : d); setPour(null) }} onTick=${tick}
-            onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet({ name: 'edit', habit })} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} onTold=${() => setState(S.tellMiss(state))} />`
+            onAdd=${() => setSheet({ name: 'add' })} onEdit=${(habit) => setSheet({ name: 'edit', habit })} onSettings=${() => setSheet({ name: 'settings' })} onPlant=${() => go('plant')} onTold=${() => setState(S.tellMiss(state))}
+            ask=${ask} onAccount=${() => setSheet({ name: 'account' })} onLater=${() => { write(ASKED, '1'); setAsked(true) }} />`
         : html`<${Garden} key=${state.plan.start + state.shelf.length} state=${state} today=${today} onSeen=${seenGrowth} onNext=${() => setSheet({ name: 'next' })} onPreview=${setPreview} />`}
     ${state && !(preview && tab === 'plant') && html`
       <nav class="tabs" aria-label="Pages" data-at=${tab}>
@@ -240,11 +265,15 @@ function App() {
     <div class="toast-place" role="status">
       ${toast && html`<div class="toast" key=${toast.key}><span>${toast.text}</span>${toast.undo && html`<button type="button" onClick=${() => { toast.undo(); setToast(null) }}>Undo</button>`}</div>`}
     </div>
-    ${sheet && sheets[sheet.name]()}
-    ${reveal && html`<${Reveal} flowers=${reveal} total=${S.collected(state).size} onDone=${() => { setReveal(null); setState((s) => S.seeFlowers(s)) }} />`}`
+    ${sheet && (state || ['restore', 'account'].includes(sheet.name)) && sheets[sheet.name]()}
+    ${cloud.status.name === 'choose' && cloud.theirs && state && html`<${Choice} mine=${state} theirs=${cloud.theirs.state} onPick=${(which) => { setTour(false); setTab('today'); Cloud.choose(which) }} />`}
+    ${reveal && state && html`<${Reveal} flowers=${reveal} total=${S.collected(state).size} onDone=${() => { setReveal(null); setState((s) => S.seeFlowers(s)) }} />`}`
 }
 
 // iPhone Safari only shows pressed states once something listens for touches.
 document.addEventListener('touchstart', () => {}, { passive: true })
+
+// Lets the app open with no signal. See sw.js.
+if (Cloud.available() && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
 
 render(html`<${App} />`, document.getElementById('app'))

@@ -3,14 +3,15 @@ import { Icon } from './icons.js'
 
 const CLOSE_MS = 280
 
-/** A panel that slides up. Closes by the cross, a tap outside, Escape or a pull down. */
-export function Sheet({ title, onClose, children }) {
+/** A panel that slides up. Closes by the cross, a tap outside, Escape or a pull down.
+ *  `fixed` stays until one of its own buttons is pressed. */
+export function Sheet({ title, onClose, fixed = false, children }) {
   const [closing, setClosing] = useState(false)
   const panel = useRef()
   const from = useRef(null)
   const opener = useRef(typeof document === 'undefined' ? null : document.activeElement)
   const close = () => {
-    if (closing) return
+    if (closing || fixed) return
     setClosing(true)
     setTimeout(onClose, CLOSE_MS)
   }
@@ -34,7 +35,7 @@ export function Sheet({ title, onClose, children }) {
     }
   }
   const down = (e) => {
-    if (e.target.closest('button')) return
+    if (fixed || e.target.closest('button')) return
     from.current = e.clientY
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
@@ -53,10 +54,10 @@ export function Sheet({ title, onClose, children }) {
     <div class=${`sheet-backdrop${closing ? ' closing' : ''}`} onClick=${(e) => e.target === e.currentTarget && close()}>
       <section class="sheet" role="dialog" aria-modal="true" aria-label=${title} tabindex="-1" ref=${panel} onKeyDown=${onKey}>
         <div class="sheet-top" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
-          <div class="sheet-grabber" />
+          ${!fixed && html`<div class="sheet-grabber" />`}
           <div class="sheet-head">
             <h2>${title}</h2>
-            <button type="button" class="icon-btn" aria-label="Close" onClick=${close}><${Icon} name="close" size=${20} width=${2} /></button>
+            ${!fixed && html`<button type="button" class="icon-btn" aria-label="Close" onClick=${close}><${Icon} name="close" size=${20} width=${2} /></button>`}
           </div>
         </div>
         ${typeof children === 'function' ? children(close) : children}
