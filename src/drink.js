@@ -1,6 +1,7 @@
 import { html, useEffect, useRef, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
 import { Icon } from './icons.js'
+import { Num } from './motion.js'
 import { createWater, DARK, heightAt, LIGHT } from './water.js'
 
 // Drinking water: a sheet that fills as the day's glasses go down. The water itself is water.js.
@@ -56,7 +57,7 @@ export function Drink({ habit, count, from, today, onAdd, onEdit, onDone }) {
       <canvas class="tide" ref=${canvas} aria-hidden="true" />
       ${flat && html`<i class="tide flat" style=${{ '--level': `${heightAt(count / times) * 100}%` }} />`}
       <div class="drink-text" role="status">
-        <p class="drink-count"><strong key=${count}>${count}</strong><span>of ${times}<br />${times === 1 ? 'glass' : 'glasses'}</span></p>
+        <p class="drink-count"><strong><${Num} value=${count} /></strong><span>of ${times}<br />${times === 1 ? 'glass' : 'glasses'}</span></p>
         <p>${full ? (finished ? 'That’s all of it. Now the plant gets a drink.' : 'That’s all of it.') : count ? `${left} more ${today ? 'today' : 'that day'}` : 'A glass at a time'}</p>
       </div>
       <div class="drink-foot">

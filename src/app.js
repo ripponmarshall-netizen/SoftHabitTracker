@@ -6,6 +6,7 @@ import { Reveal } from './album.js'
 import * as Cloud from './cloud.js'
 import { countText, Drink, isWater } from './drink.js'
 import { Garden } from './garden.js'
+import { Toast, Words } from './motion.js'
 import { longDate, PauseForm } from './pause.js'
 import { Colours, reduced } from './scene.js'
 import { blank, HabitForm, Length, Levels, Setup } from './setup.js'
@@ -121,7 +122,7 @@ function Settings({ state, today, theme, onPlan, onPause, onTheme, onRestore, on
         <button type="button" class="btn quiet" onClick=${onRestore}>Bring back a backup</button>
       </div>
       <button type="button" class="btn quiet tour" onClick=${onTour}>See how it works again</button>
-      <button type="button" class="link danger" onClick=${() => (sure ? onClear() : setSure(true))}>${sure ? 'Tap again. Flowers go too' : 'Clear everything and start over'}</button>
+      <button type="button" class="link danger" onClick=${() => (sure ? onClear() : setSure(true))}><${Words}>${sure ? 'Tap again. Flowers go too' : 'Clear everything and start over'}<//></button>
     </div>`
 }
 
@@ -139,10 +140,18 @@ function NextPlant({ state, onStart }) {
 
 // ---------------------------------------------------------------- the app
 
-/** Moves between pages. Where the phone can, the small plant grows into the big one. */
-function shift(change) {
-  if (!document.startViewTransition || reduced()) return change()
-  document.startViewTransition(() => { change(); return new Promise((done) => { setTimeout(done, 30) }) })
+/** Moves between pages. The new one slides in from its own side, and where the phone can, the small plant grows into the big one. */
+function shift(change, to) {
+  if (reduced()) return change()
+  const root = document.documentElement
+  const go = () => {
+    root.dataset.go = to === 'plant' ? 'right' : 'left'
+    change()
+    clearTimeout(shift.done)
+    shift.done = setTimeout(() => { delete root.dataset.go }, 600)
+  }
+  if (!document.startViewTransition) { root.dataset.plain = ''; return go() }
+  document.startViewTransition(() => { go(); return new Promise((done) => { setTimeout(done, 30) }) })
   return undefined
 }
 
@@ -210,7 +219,7 @@ function App() {
   const ask = !Cloud.available() || cloud.user || !state ? null : cloud.ended ? 'again' : !asked && S.grownDays(state) >= 1 ? 'first' : null
   const say = (text, undo) => setToast({ key: Date.now() + Math.random(), text, undo })
   const close = () => setSheet(null)
-  const go = (to) => shift(() => { setTab(to); setPour(null); setToast(null); setDay(today); window.scrollTo?.(0, 0) })
+  const go = (to) => shift(() => { setTab(to); setPour(null); setToast(null); setDay(today); window.scrollTo?.(0, 0) }, to)
 
   /** Adds to a habit's count for the day on show, or takes some off. Always from the newest state, so quick taps all land. */
   const waiting = useRef(null) // the plant's drink, while the water sheet is open
@@ -306,9 +315,7 @@ function App() {
         <button type="button" aria-current=${tab === 'today' ? 'page' : undefined} onClick=${() => go('today')}><${Icon} name="list" />Today</button>
         <button type="button" aria-current=${tab === 'plant' ? 'page' : undefined} onClick=${() => go('plant')}><${Icon} name="sprout" />Plant</button>
       </nav>`}
-    <div class="toast-place" role="status">
-      ${toast && html`<div class="toast" key=${toast.key}><span>${toast.text}</span>${toast.undo && html`<button type="button" onClick=${() => { toast.undo(); setToast(null) }}>Undo</button>`}</div>`}
-    </div>
+    <${Toast} toast=${toast} onUndo=${() => { toast.undo(); setToast(null) }} />
     ${sheet && (state || ['restore', 'account'].includes(sheet.name)) && sheets[sheet.name]()}
     ${cloud.status.name === 'choose' && cloud.theirs && state && html`<${Choice} mine=${state} theirs=${cloud.theirs.state} onPick=${(which) => { setTour(false); setTab('today'); Cloud.choose(which) }} />`}
     ${reveal && state && html`<${Reveal} flowers=${reveal} total=${S.collected(state).size} onDone=${() => { setReveal(null); setState((s) => S.seeFlowers(s)) }} />`}`

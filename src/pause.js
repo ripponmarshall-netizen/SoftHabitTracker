@@ -1,5 +1,6 @@
 import { html, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
+import { Fold } from './motion.js'
 import { Segmented, Stepper } from './ui.js'
 
 export const longDate = (iso) => S.parseDay(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -20,7 +21,7 @@ export function PauseForm({ state, today, onSave, onEnd }) {
       ${!on && html`<div class="field"><span>Starts</span>
         <${Segmented} label="Starts" value=${other ? 'other' : from} options=${[[today, 'Today'], [tomorrow, 'Tomorrow'], ['other', 'Later']]}
           onChange=${(v) => { setOther(v === 'other'); setStart(v === 'other' ? S.addDays(today, 2) : v) }} />
-        ${other && html`<input type="date" class="date" aria-label="First day of the pause" min=${today} max=${S.addDays(today, 180)} value=${from} onChange=${(e) => e.currentTarget.value && setStart(e.currentTarget.value)} />`}
+        <${Fold} show=${other}><input type="date" class="date" aria-label="First day of the pause" min=${today} max=${S.addDays(today, 180)} value=${from} onChange=${(e) => e.currentTarget.value && setStart(e.currentTarget.value)} /><//>
       </div>`}
       <div class="field row"><span>${on ? 'More days, today included' : 'Days away'}</span><${Stepper} label="Days" value=${days} min=${1} max=${S.MAX_PAUSE} onChange=${setDays} /></div>
       <p class="card back-on" role="status"><small>Back on</small><b>${longDate(S.addDays(from, days))}</b></p>

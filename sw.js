@@ -7,7 +7,7 @@ const FILES = [
   './', './index.html', './manifest.webmanifest', './vendor/htm-preact.js',
   './src/theme.css', './src/app.css', './assets/fonts/urbanist.woff2', './assets/fonts/caveat.woff2',
   './icons/icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png',
-  ...['account', 'album', 'app', 'cloud', 'drink', 'flowers', 'garden', 'icons', 'merge', 'pause', 'plant', 'pour', 'scene', 'setup', 'store', 'today', 'ui', 'water', 'welcome'].map((n) => `./src/${n}.js`),
+  ...['account', 'album', 'app', 'cloud', 'drink', 'flowers', 'garden', 'icons', 'merge', 'motion', 'pause', 'plant', 'pour', 'scene', 'setup', 'store', 'today', 'ui', 'water', 'welcome'].map((n) => `./src/${n}.js`),
 ]
 const SLOW = 5000
 

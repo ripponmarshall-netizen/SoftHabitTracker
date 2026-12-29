@@ -2,6 +2,7 @@ import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../
 import * as S from './store.js'
 import { Garden } from './garden.js'
 import { Icon } from './icons.js'
+import { useSide } from './motion.js'
 import { Today } from './today.js'
 
 // The pictures here are the app's own pages, drawn small with a made-up plant, so they
@@ -47,7 +48,7 @@ function Collect({ today }) {
   return html`<div class="phone-down"><${Garden} state=${state} today=${today} onSeen=${nothing} onNext=${nothing} onPreview=${nothing} /></div>`
 }
 
-function Phone({ children }) {
+function Phone({ from, children }) {
   const box = useRef()
   const [size, setSize] = useState(null)
   useLayoutEffect(() => {
@@ -62,7 +63,7 @@ function Phone({ children }) {
     return () => ro.disconnect()
   }, [])
   return html`
-    <div class="phone" ref=${box} aria-hidden="true" inert>
+    <div class="phone" data-from=${from} ref=${box} aria-hidden="true" inert>
       ${size && html`<div class="phone-screen" style=${{ '--k': size.k, '--h': `${size.h}px` }}>${children}</div>`}
     </div>`
 }
@@ -87,6 +88,7 @@ export function Welcome({ today, again = false, onDone }) {
   }, [])
   useEffect(() => { if (moved.current || again) heading.current.focus({ preventScroll: true }) }, [step])
   const [title, line, Picture] = STEPS[step]
+  const side = useSide(step)
   return html`
     <main class="welcome" role=${again ? 'dialog' : undefined} aria-modal=${again ? 'true' : undefined} aria-label="How it works"
       onKeyDown=${(e) => { if (e.key === 'ArrowRight') go(step + 1); if (e.key === 'ArrowLeft') go(step - 1); if (e.key === 'Escape' && again) onDone() }}
@@ -103,11 +105,11 @@ export function Welcome({ today, again = false, onDone }) {
         <span class="dots" role="img" aria-label=${`Picture ${step + 1} of ${STEPS.length}`}>${STEPS.map((_, i) => html`<i key=${i} class=${i === step ? 'on' : ''} />`)}</span>
         <button type="button" class="skip" onClick=${onDone}>${again ? 'Close' : 'Skip'}</button>
       </header>
-      <div class="welcome-text" key=${`t${step}`}>
+      <div class="welcome-text" key=${`t${step}`} data-from=${side}>
         <h1 tabindex="-1" ref=${heading}>${title}</h1>
         <p class="lead">${line}</p>
       </div>
-      <${Phone} key=${`p${step}`}><${Picture} today=${today} /><//>
+      <${Phone} key=${`p${step}`} from=${side}><${Picture} today=${today} /><//>
       <div class="welcome-foot"><button type="button" class="btn" onClick=${() => (last ? onDone() : go(step + 1))}>${!last ? 'Next' : again ? 'Done' : 'Plant my seedling'}</button></div>
     </main>`
 }

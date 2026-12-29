@@ -4,6 +4,7 @@ import { FLOWER_IDS } from './flowers.js'
 import { STAGES, stageAt } from './plant.js'
 import { Icon } from './icons.js'
 import { Album } from './album.js'
+import { useSide, Words } from './motion.js'
 import { reduced, Scene } from './scene.js'
 import { dayLine } from './today.js'
 import { Segmented } from './ui.js'
@@ -37,6 +38,7 @@ export function Garden({ state, today, onSeen, onNext, onPreview }) {
   const [ahead, setAhead] = useState(null)
   const [view, setView] = useState('flowers')
   const below = useRef()
+  const side = useSide(view === 'numbers' ? 1 : 0)
   const settle = () => {
     if (first.pour && stageAt(g) > stageAt(first.seen)) setUp(STAGES[stageAt(g)][1])
     Object.assign(first, { seen: g, flowers: flowers.length, pour: null })
@@ -70,14 +72,14 @@ export function Garden({ state, today, onSeen, onNext, onPreview }) {
           <div class="card stage-card">
             <${Track} state=${state} />
             <p class="stage-ends"><span>${full ? 'Every day done' : `Day ${streak} of ${state.plan.days}`}</span><span>${full ? plural(flowers.length, 'flower') : wait === null ? `${plural(S.daysToGo(state), 'day')} to go` : `Flower in ${plural(wait, 'day')}`}</span></p>
-            ${full ? html`<button type="button" class="btn" onClick=${onNext}>Start another plant</button>` : html`<p class="stage-line" role="status" key=${up || 'day'}>${up ? `New stage: ${up.toLowerCase()}` : dayLine(state, today, today)}</p>`}
+            ${full ? html`<button type="button" class="btn" onClick=${onNext}>Start another plant</button>` : html`<p class="stage-line" role="status"><${Words}>${up ? `New stage: ${up.toLowerCase()}` : dayLine(state, today, today)}<//></p>`}
           </div>
         </div>
       </section>
       <section class="below" ref=${below} aria-label="Flowers and numbers">
         <button type="button" class="grip" aria-label="Show flowers and numbers" onClick=${() => below.current.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' })}><${Icon} name="down" size=${20} width=${2} /></button>
         <${Segmented} label="Show" value=${view} options=${[['flowers', 'Flowers'], ['numbers', 'Numbers']]} onChange=${setView} />
-        <div class="view" key=${view}>${view === 'flowers' ? html`<${Album} state=${state} />` : html`<${Numbers} state=${state} today=${today} />`}</div>
+        <div class="view" key=${view} data-from=${side}>${view === 'flowers' ? html`<${Album} state=${state} />` : html`<${Numbers} state=${state} today=${today} />`}</div>
       </section>
     </main>`
 }
