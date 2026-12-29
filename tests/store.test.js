@@ -376,6 +376,16 @@ test('changing the times a day moves today with it and leaves past days alone', 
   assert.equal(S.editHabit(s, 'h1', { times: 99 }, at(1)).habits[0].times, S.MAX_TIMES)
 })
 
+test('one glass already ticked today becomes one of six when more are asked for', () => {
+  let s = S.start({ days: 30, level: 'hard', habits: [water(1)] }, D0)
+  s = drink(drink(s, 0, 1), 1, 1)
+  s = S.editHabit(s, 'h1', { times: 6 }, at(1))
+  assert.equal(S.countOn(s, at(1), s.habits[0]), 1)
+  assert.equal(S.countOn(s, D0, s.habits[0]), 6, 'yesterday stays done')
+  assert.equal(S.wholeDays(s), 1)
+  assert.equal(S.wholeDays(drink(s, 1, 6)), 2)
+})
+
 test('a day that is only half counted does not fix its goal', () => {
   let s = S.start({ days: 30, level: 'hard', habits: [water(4), habit('b')] }, D0)
   s = S.addHabit(drink(s, 0, 2), habit('c'), D0)

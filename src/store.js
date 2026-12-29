@@ -250,7 +250,13 @@ export const addHabit = (s, h, today) => {
   const id = `h${1 + Math.max(0, ...s.habits.map((x) => Number(x.id.slice(1)) || 0))}`
   return { ...s, habits: [...s.habits, makeHabit(h, id, today)] }
 }
-export const editHabit = (s, id, change, today = isoDay(), random) => ease({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, ...change, name: (change.name ?? h.name).trim(), times: asTimes(change.times ?? h.times) } : h)) }, today, random)
+/** Changes a habit. If it now asks for more times a day, what was done today is counted towards the new number. */
+export function editHabit(s, id, change, today = isoDay(), random) {
+  const was = s.habits.find((h) => h.id === id)
+  const next = { ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, ...change, name: (change.name ?? h.name).trim(), times: asTimes(change.times ?? h.times) } : h)) }
+  const more = was && doneOn(s, today).includes(id) && !s.days[today].over && asTimes(change.times ?? was.times) > was.times
+  return ease(more ? setCount(next, today, id, was.times, today, random) : next, today, random)
+}
 /** Off the list from today. What it already gave the plant stays. */
 export const removeHabit = (s, id, today, random) => ease({ ...s, habits: s.habits.map((h) => (h.id === id ? { ...h, to: today } : h)) }, today, random)
 
