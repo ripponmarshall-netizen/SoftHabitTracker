@@ -163,7 +163,9 @@ function App() {
   const [today, setToday] = useState(S.isoDay)
   const [day, setDay] = useState(today)
   const [tab, setTab] = useState(() => (location.hash === '#plant' ? 'plant' : 'today'))
-  const [sheet, setSheet] = useState(null)
+  const [sheet, putSheet] = useState(null)
+  const opened = useRef(0) // every opening is a new sheet, even of the same kind
+  const setSheet = (to) => putSheet(to && { ...to, n: ++opened.current })
   const [toast, setToast] = useState(null)
   const [pour, setPour] = useState(null)
   const [preview, setPreview] = useState(false)
@@ -278,26 +280,26 @@ function App() {
   const restore = (s) => { setState(ready(s, today)); setDay(today); setTab('today'); close(); say('Your backup is back') }
 
   const sheets = {
-    restore: () => html`<${Sheet} key="restore" title="Bring back a backup" onClose=${close}><${Restore} replaces=${Boolean(state)} onRestore=${restore} /><//>`,
-    add: () => html`<${Sheet} key="add" title="A new habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${blank()} action="Add it" onSave=${(h) => { setState(S.addHabit(state, h, today)); shut() }} />`}<//>`,
-    edit: () => html`<${Sheet} key="edit" title="Edit habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${sheet.habit} action="Save"
+    restore: () => html`<${Sheet} key=${sheet.n} title="Bring back a backup" onClose=${close}><${Restore} replaces=${Boolean(state)} onRestore=${restore} /><//>`,
+    add: () => html`<${Sheet} key=${sheet.n} title="A new habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${blank()} action="Add it" onSave=${(h) => { setState(S.addHabit(state, h, today)); shut() }} />`}<//>`,
+    edit: () => html`<${Sheet} key=${sheet.n} title="Edit habit" onClose=${close}>${(shut) => html`<${HabitForm} habit=${sheet.habit} action="Save"
       onSave=${(h) => { setState(S.editHabit(state, h.id, h, today)); shut() }}
       onRemove=${() => { const id = sheet.habit.id; setState(S.removeHabit(state, id, today)); shut(); say('Taken off the list', () => setState((s) => S.editHabit(s, id, { to: null }, today))) }} />`}<//>`,
     water: () => {
       const habit = state.habits.find((h) => h.id === sheet.id)
-      return habit && html`<${Sheet} key="water" kind="water" title=${habit.name} onClose=${() => leaveWater()}>${(shut) => html`<${Drink} habit=${habit} count=${S.countOn(state, day, habit)} from=${sheet.from} today=${day === today}
+      return habit && html`<${Sheet} key=${sheet.n} kind="water" title=${habit.name} onClose=${() => leaveWater()}>${(shut) => html`<${Drink} habit=${habit} count=${S.countOn(state, day, habit)} from=${sheet.from} today=${day === today}
         onAdd=${(n) => log(habit, n, true)} onEdit=${() => leaveWater({ name: 'edit', habit })} onDone=${shut} />`}<//>`
     },
-    pause: () => html`<${Sheet} key="pause" title=${S.pauseAhead(state, today) ? 'Your pause' : 'Take a pause'} onClose=${close}>${(shut) => html`<${PauseForm} state=${state} today=${today}
+    pause: () => html`<${Sheet} key=${sheet.n} title=${S.pauseAhead(state, today) ? 'Your pause' : 'Take a pause'} onClose=${close}>${(shut) => html`<${PauseForm} state=${state} today=${today}
       onSave=${(next) => { const p = S.pauseAhead(next, today); shut(); pauseTo(next, p.from <= today ? `Paused. Back on ${longDate(p.to)}.` : `Your pause starts on ${longDate(p.from)}.`) }}
       onEnd=${() => { shut(); pauseTo(S.endPause(state, today), S.pauseOn(state, today) ? 'Welcome back' : 'Your pause is cancelled') }} />`}<//>`,
-    settings: () => html`<${Sheet} key="settings" title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState} onPause=${() => setSheet({ name: 'pause' })}
+    settings: () => html`<${Sheet} key=${sheet.n} title="Settings" onClose=${close}><${Settings} state=${state} today=${today} theme=${theme} onPlan=${setState} onPause=${() => setSheet({ name: 'pause' })}
       onTheme=${(t) => { setTheme(t); if (t === 'auto') wipe(THEME); else write(THEME, t) }} onCopied=${() => say('Backup copied')}
       onTour=${() => { close(); setTour(true) }}
       onRestore=${() => setSheet({ name: 'restore' })} onClear=${() => { Cloud.cleared(); wipe(KEY); setState(null); setTab('today'); close() }}
       onAccount=${() => setSheet({ name: 'account' })} onSignOut=${() => { setTab('today'); setTour(true); close() }} /><//>`,
-    account: () => html`<${Sheet} key="account" title=${cloud.ended ? 'Sign in again' : 'Your account'} onClose=${close}>${(shut) => html`<${AccountForm} hasPlant=${Boolean(state)} onDone=${() => { setTour(false); setTab('today'); shut() }} />`}<//>`,
-    next: () => html`<${Sheet} key="next" title="Your next plant" onClose=${close}><${NextPlant} state=${state} onStart=${(p) => { setState(S.nextPlant(state, p, today)); close(); go('today') }} /><//>`,
+    account: () => html`<${Sheet} key=${sheet.n} title=${cloud.ended ? 'Sign in again' : 'Your account'} onClose=${close}>${(shut) => html`<${AccountForm} hasPlant=${Boolean(state)} onDone=${() => { setTour(false); setTab('today'); shut() }} />`}<//>`,
+    next: () => html`<${Sheet} key=${sheet.n} title="Your next plant" onClose=${close}><${NextPlant} state=${state} onStart=${(p) => { setState(S.nextPlant(state, p, today)); close(); go('today') }} /><//>`,
   }
 
   return html`

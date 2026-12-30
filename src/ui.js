@@ -12,18 +12,22 @@ export function Sheet({ title, onClose, fixed = false, kind = '', children }) {
   const back = useRef()
   const panel = useRef()
   const drag = useRef(null)
+  const leaving = useRef(0) // the timer that ends it, once it is on its way out
   const opener = useRef(typeof document === 'undefined' ? null : document.activeElement)
   const close = () => {
     if (at === 'closing' || fixed) return
     setAt('closing')
-    setTimeout(onClose, CLOSE_MS)
+    leaving.current = setTimeout(onClose, CLOSE_MS)
   }
   // Slides from its edge on the open clock and leaves on a shorter one, from wherever it is.
   useLayoutEffect(() => {
     if (performance.now() - gone < 80) back.current.classList.add('kept')
     void panel.current.offsetHeight // drawn below the edge first
     setAt('open')
-    return () => { gone = performance.now() }
+    return () => {
+      if (leaving.current) clearTimeout(leaving.current) // another sheet took its place, and must stay
+      else gone = performance.now()
+    }
   }, [])
   useEffect(() => {
     panel.current.focus({ preventScroll: true })
