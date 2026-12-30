@@ -51,6 +51,7 @@ There are no reminders yet.
 | `src/drink.js` | The water page: glasses, a bottle and undo. |
 | `src/pause.js` | Planning a pause, and what Today shows during one. |
 | `src/scene.js` | Sky, sun and pot, and everything that moves. |
+| `src/motion.js` | The small moves: numbers, words, rows, messages. |
 | `src/album.js` | The flower collection, and the moment a new one opens. |
 | `src/today.js`, `src/garden.js` | The two pages. |
 | `src/welcome.js` | How it works: three pictures shown before set-up, and again from Settings. |
@@ -63,4 +64,4 @@ There are no reminders yet.
 | `neon/schema.sql` | The database. |
 | `src/theme.css`, `src/app.css` | Colours and type, then the screens. |
 
-Fonts: Urbanist and Caveat (SIL Open Font License). Preact (MIT) and htm (Apache 2.0) are in `vendor/`.
+Fonts: Urbanist and Caveat (SIL Open Font License). Preact (MIT) and htm (Apache 2.0) are in `vendor/`. The small moves are adapted from the free motions of [transitions.dev](https://transitions.dev) by Jakub Antalik.

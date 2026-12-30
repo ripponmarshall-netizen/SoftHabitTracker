@@ -2,7 +2,9 @@ import { html, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
 import { HABIT_ICONS, Icon } from './icons.js'
 import { isWater } from './drink.js'
+import { Fold, useSide } from './motion.js'
 import { Scene } from './scene.js'
+import { Mark } from './today.js'
 import { Segmented, Stepper } from './ui.js'
 
 const IDEAS = [
@@ -30,7 +32,7 @@ export const Levels = ({ value, onChange }) => html`
   <div class="card levels" role="radiogroup" aria-label="How to track">
     ${Object.entries(S.LEVELS).map(([key, l]) => html`
       <button type="button" key=${key} role="radio" aria-checked=${key === value} class="level" onClick=${() => onChange(key)}>
-        <span class="level-mark">${key === value && html`<${Icon} name="check" size=${16} width=${3} />`}</span>
+        <span class="level-mark"><${Mark} /></span>
         <span><b>${l.name}</b><small>${l.line}</small></span>
       </button>`)}
   </div>`
@@ -86,9 +88,10 @@ export function Setup({ onDone, onRestore, onAccount }) {
     setOwn('')
   }
   const water = picked.find((h) => isWater(h))
+  const side = useSide(step)
   const next = () => { setStep(step + 1); window.scrollTo?.(0, 0) }
   return html`
-    <main class="setup" key=${step}>
+    <main class="setup" key=${step} data-from=${side}>
       <header class="setup-top">
         ${step ? html`<button type="button" class="round" aria-label="Back" onClick=${() => setStep(step - 1)}><${Icon} name="back" /></button>` : html`<span class="hand">Soft Habits</span>`}
         <span class="dots" role="img" aria-label=${`Step ${step + 1} of 3`}>${[0, 1, 2].map((i) => html`<i key=${i} class=${i === step ? 'on' : ''} />`)}</span>
@@ -118,7 +121,7 @@ export function Setup({ onDone, onRestore, onAccount }) {
           ${[...IDEAS, ...picked.filter((p) => !IDEAS.some((i) => i.name === p.name))].map((h) => html`
             <button type="button" key=${h.name} aria-pressed=${has(h.name)} style=${{ '--c': `var(--${h.colour})` }} onClick=${() => toggle(h)}><${Icon} name=${h.icon} size=${20} />${h.name}</button>`)}
         </div>
-        ${water && html`<div class="card glasses"><span>Glasses of water a day</span><${Stepper} label="Glasses of water a day" value=${water.times} min=${1} max=${S.MAX_TIMES} onChange=${(times) => setPicked(picked.map((h) => (h === water ? { ...h, times } : h)))} /></div>`}
+        <${Fold} show=${Boolean(water)}>${water && html`<div class="card glasses"><span>Glasses of water a day</span><${Stepper} label="Glasses of water a day" value=${water.times} min=${1} max=${S.MAX_TIMES} onChange=${(times) => setPicked(picked.map((h) => (h === water ? { ...h, times } : h)))} /></div>`}<//>
         <form class="own" onSubmit=${addOwn}>
           <input type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Add your own" aria-label="Add your own" value=${own} onInput=${(e) => setOwn(e.currentTarget.value)} />
           <button type="submit" class="round solid" aria-label="Add" disabled=${!own.trim()}><${Icon} name="plus" width=${2} /></button>

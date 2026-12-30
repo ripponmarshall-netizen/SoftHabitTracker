@@ -2,6 +2,7 @@ import { html, useState } from '../vendor/htm-preact.js'
 import * as S from './store.js'
 import * as Cloud from './cloud.js'
 import { Icon } from './icons.js'
+import { Words } from './motion.js'
 import { Scene } from './scene.js'
 import { Sheet } from './ui.js'
 
@@ -38,7 +39,7 @@ export function AccountRow({ onOpen, onSignOut }) {
         <span><b>${user.email}</b><small role="status">${status.name === 'busy' ? 'Saving' : fine ? (status.at ? ago(status.at) : 'Signed in') : status.text}</small></span>
       </div>
       ${wrong && html`<p class="note" role="alert">${wrong}</p>`}
-      <button type="button" class="btn quiet" disabled=${busy} onClick=${out}>${busy ? 'Signing out' : sure ? 'Tap again. Your plant stays in the account' : 'Sign out'}</button>
+      <button type="button" class="btn quiet" disabled=${busy} onClick=${out}><${Words}>${busy ? 'Signing out' : sure ? 'Tap again. Your plant stays in the account' : 'Sign out'}<//></button>
     </div>`
 }
 
